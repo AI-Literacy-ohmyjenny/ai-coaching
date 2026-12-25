@@ -611,6 +611,8 @@ app.config["MAX_CONTENT_LENGTH"] = 64 * 1024  # 요청 본문 64KB 제한
 @app.before_request
 def _pause_guard():
     """APP_PAUSED 가 켜져 있으면(기본값) 개인정보·유료 AI 엔드포인트를 모두 막습니다."""
+    if request.path == KEEPALIVE_PATH:
+        return None  # DB 깨우기는 일시 중단 중에도 동작해야 합니다 (학생 데이터는 읽지 않음)
     if APP_PAUSED and (
         request.path == "/admin"
         or request.path.startswith("/api/")
@@ -1145,6 +1147,38 @@ def submit():
     except Exception as e:
         logger.error(f"POST /submit 오류: {type(e).__name__}\n{traceback.format_exc()}")
         return jsonify({"error": "글을 처리하는 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요."}), 500
+
+
+KEEPALIVE_PATH = "/api/cron/keepalive"
+CRON_SECRET = os.getenv("CRON_SECRET", "")
+
+
+@app.get(KEEPALIVE_PATH)
+def keepalive():
+    """Vercel 예약 작업(cron)이 하루 한 번 호출합니다.
+    Supabase 무료 플랜은 오래 쓰지 않으면 프로젝트가 일시정지되므로, 가볍게 한 번 조회해 깨워 둡니다.
+    Vercel은 CRON_SECRET 환경변수가 있으면 'Authorization: Bearer <CRON_SECRET>' 헤더를 붙여 호출합니다."""
+    if len(CRON_SECRET) < 16:
+        return jsonify({"error": "CRON_SECRET 이 설정되지 않았습니다."}), 503
+    supplied = request.headers.get("Authorization", "")
+    if not hmac.compare_digest(supplied.encode("utf-8"), f"Bearer {CRON_SECRET}".encode("utf-8")):
+        return jsonify({"error": "인증에 실패했습니다."}), 401
+    if not _is_supabase_configured():
+        return jsonify({"error": "Supabase가 설정되지 않았습니다."}), 503
+    try:
+        # 학생 글 내용은 가져오지 않고, 글 번호(process_id) 한 건만 조회합니다.
+        resp = requests.get(
+            f"{SUPABASE_URL}/rest/v1/essays",
+            headers=_supabase_headers(),
+            params={"select": "process_id", "limit": "1"},
+            timeout=20,
+        )
+        resp.raise_for_status()
+    except Exception as e:
+        logger.error(f"[keepalive] Supabase 조회 실패: {type(e).__name__}")
+        return jsonify({"ok": False, "error": "Supabase에 연결하지 못했습니다."}), 502
+    logger.info("[keepalive] Supabase 조회 성공")
+    return jsonify({"ok": True})
 
 
 @app.post("/analyze")
