@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0C5846">
     <title>AI 문해력 논술 코칭</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="문해력 코칭">
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <style>
         :root {
@@ -179,6 +184,44 @@
         .opts { display: flex; flex-wrap: wrap; gap: 8px; }
         .opt { padding: 9px 14px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 700; color: #3a4a43; }
         .opt.on { background: var(--deep); color: #fff; }
+        /* 테스트 회원 번호 (PoC) */
+        .badge.code { background: rgba(255,255,255,.22); }
+        .badge.code svg { stroke: #fff; }
+        .codegrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+        .codebtn { padding: 14px 6px; border-radius: 16px; background: var(--card); font-size: 15px; font-weight: 800; text-align: center; color: #3a4a43; transition: transform .12s ease; }
+        .codebtn:active { transform: scale(.96); }
+        .codebtn.on { background: var(--deep); color: #fff; }
+        .poc-note { margin-top: 12px; font-size: 12px; color: var(--sub); background: var(--card); border-radius: 12px; padding: 10px 12px; line-height: 1.5; }
+        .writeas { margin-top: 10px; font-size: 13px; color: var(--sub); text-align: center; }
+        .writeas b { color: var(--deep); }
+        .inline { color: var(--deep); font-weight: 700; text-decoration: underline; font-size: 13px; padding: 2px; }
+
+        /* 결과 상태 */
+        .status { display: flex; gap: 10px; align-items: flex-start; border-radius: 18px; padding: 14px 15px; margin-top: 2px; }
+        .status svg { width: 22px; height: 22px; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; margin-top: 1px; }
+        .status b { display: block; font-size: 15px; }
+        .status span { display: block; font-size: 13px; line-height: 1.5; margin-top: 2px; }
+        .status.wait { background: #FFF6E5; color: #6B4600; } .status.wait svg { stroke: #E08A00; }
+        .status.done { background: var(--deep); color: #fff; } .status.done svg { stroke: #BDEBD5; } .status.done span { opacity: .8; }
+        .st { font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; }
+        .st.wait { background: #FFF1D6; color: #8A5F0F; }
+        .st.done { background: #DDF3E9; color: var(--deep); }
+        .rcard.new { box-shadow: inset 0 0 0 2px var(--mint); }
+        .rcard.new .st.done { background: var(--deep); color: #fff; }
+        .tab { position: relative; }
+        .tab.dot::after { content: ""; position: absolute; top: 4px; right: 22px; width: 9px; height: 9px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 2px #fff; }
+
+        /* 피드백 도착 알림 (앱 안 팝업) */
+        .notice { position: fixed; top: 12px; left: 50%; width: calc(100% - 24px); max-width: 436px; transform: translate(-50%, -140%); z-index: 80;
+            background: rgba(255,255,255,.97); backdrop-filter: blur(8px); border-radius: 20px; padding: 12px 14px; display: flex; gap: 11px; align-items: center;
+            box-shadow: 0 14px 40px rgba(8,50,38,.28); transition: transform .45s cubic-bezier(.2,.9,.3,1.2); cursor: pointer; text-align: left; }
+        .notice.show { transform: translate(-50%, 0); }
+        .notice .nicon { width: 38px; height: 38px; border-radius: 11px; background: var(--deep); display: flex; align-items: center; justify-content: center; flex: none; }
+        .notice .nicon svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+        .notice .nhead { font-size: 12px; color: var(--sub); display: flex; justify-content: space-between; gap: 8px; }
+        .notice .nhead b { color: var(--ink); font-size: 12.5px; }
+        .notice .ntext { display: block; font-size: 14px; font-weight: 700; line-height: 1.4; margin-top: 1px; word-break: keep-all; }
+
         .skip { display: block; width: 100%; text-align: center; margin-top: 12px; font-size: 13px; color: var(--sub); text-decoration: underline; padding: 6px; }
     </style>
 </head>
@@ -204,6 +247,8 @@
         <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.5 1 .5 1.6V16h6v-.5c0-.6 0-1.2.5-1.6A6 6 0 0 0 12 3z"/></symbol>
         <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
         <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+        <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
         <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
     </defs>
 </svg>
@@ -259,8 +304,9 @@
             <textarea id="textInput" maxlength="1500" placeholder="읽은 이야기를 떠올리며 내 생각을 써 보세요." oninput="updateCount()"></textarea>
             <div class="count"><span>책 문장을 그대로 옮기지 말고 내 말로 써요</span><span id="countText">0 / 1500</span></div>
             <button class="btn" id="submitBtn" onclick="submitEssay(event)">제출하기</button>
+            <div class="writeas" id="writeAs"></div>
             <div id="result" class="msg" role="status"></div>
-            <div class="tip"><svg viewBox="0 0 24 24"><use href="#i-lock"/></svg>이름, 학교, 연락처는 쓰지 않아요. 별명만 사용해요.</div>
+            <div class="tip"><svg viewBox="0 0 24 24"><use href="#i-lock"/></svg>이름, 학교, 연락처는 쓰지 않아요. 별명과 번호만 사용해요.</div>
         </div>
     </section>
 
@@ -273,7 +319,7 @@
 
     <!-- 리포트 -->
     <section id="v-reports" class="view">
-        <div class="pagehead"><h2>내 리포트</h2><p>이 화면에서 제출한 글의 피드백이에요. 탭을 닫으면 사라져요.</p></div>
+        <div class="pagehead"><h2>내 리포트</h2><p id="reportsLead">내가 낸 글과 선생님 피드백이 모여요.</p></div>
         <div class="body" id="reportsList"></div>
     </section>
 
@@ -284,6 +330,7 @@
             <div class="av" id="meAvatar"></div>
             <b id="meName"></b>
             <span id="meTitle"></span>
+            <span id="meCode" style="display:block;margin-top:4px;font-weight:700;color:var(--deep)"></span>
             <div class="stats">
                 <div class="stat"><b id="meStreak">0</b><span>연속 글쓰기 (일)</span></div>
                 <div class="stat"><b id="meCount">0</b><span>쓴 글 (편)</span></div>
@@ -291,9 +338,10 @@
         </div>
         <div class="menu">
             <button class="btn ghost" onclick="openNick(true)">별명 바꾸기</button>
+            <button class="btn ghost" onclick="openCode(true)">테스트 회원 번호 바꾸기</button>
             <button class="btn ghost" onclick="resetNick()">다른 친구가 쓰는 기기예요 (기록 지우기)</button>
         </div>
-        <div class="body"><div class="tip"><svg viewBox="0 0 24 24"><use href="#i-lock"/></svg>별명과 기록은 서버로 보내지 않아요. 브라우저 기록을 지우면 함께 사라져요.</div></div>
+        <div class="body"><div class="tip"><svg viewBox="0 0 24 24"><use href="#i-lock"/></svg>별명과 기록은 서버로 보내지 않아요. 글은 테스트 회원 번호로만 구분해요.</div></div>
     </section>
 
     <nav id="tabbar">
@@ -319,6 +367,26 @@
         <button class="skip" id="skipBtn" onclick="skipNick()">나중에 할게요</button>
     </div>
 </div>
+
+<!-- 테스트 회원 번호 고르기 (PoC) -->
+<div class="overlay" id="codeOverlay">
+    <div class="sheetbox">
+        <h3>테스트 회원 번호를 골라요</h3>
+        <p class="lead">이 번호로 글을 내고, 선생님 피드백도 이 번호로 받아요.</p>
+        <div class="codegrid" id="codeOpts"></div>
+        <div class="poc-note">발표용 시연 버전이에요. 다른 기기에서도 같은 번호를 고르면 내 글과 피드백을 볼 수 있어요. 실제 서비스에서는 학생 로그인으로 바뀌어요.</div>
+        <button class="skip" id="codeSkip" onclick="closeCode()">닫기</button>
+    </div>
+</div>
+
+<!-- 선생님 피드백 도착 알림 -->
+<button class="notice" id="notice" type="button" aria-live="polite">
+    <span class="nicon"><svg viewBox="0 0 24 24"><use href="#i-bell"/></svg></span>
+    <span style="flex:1;min-width:0">
+        <span class="nhead"><b>AI 문해력 코칭</b><span>방금</span></span>
+        <span class="ntext"></span>
+    </span>
+</button>
 
 <!-- API_BASE를 script.js보다 먼저 주입 -->
 <script>

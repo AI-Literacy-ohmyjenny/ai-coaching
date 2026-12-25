@@ -37,3 +37,16 @@ grant execute on function public.ai_usage_summary(timestamptz, timestamptz, time
 
 -- 학생 글 테이블(essays)도 같은 방식으로 외부 직접 접근을 막아 두는 것을 권장합니다.
 -- alter table public.essays enable row level security;
+
+-- 학부모 월간 리포트 (PoC). 발행할 때의 내용을 그대로 저장하고, token 으로만 열어 봅니다.
+create table if not exists public.parent_reports (
+  token text primary key,
+  student_code text not null,
+  month text not null,
+  data jsonb not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists parent_reports_student_idx on public.parent_reports (student_code, created_at desc);
+
+alter table public.parent_reports enable row level security;

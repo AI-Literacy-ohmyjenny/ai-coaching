@@ -102,3 +102,8 @@ nul
 *.gif
 코드.txt
 ~$*.docx
+reports.json
+
+# 앱 아이콘(홈 화면 추가용)은 배포에 필요하므로 올립니다
+!icon-192.png
+!icon-512.png

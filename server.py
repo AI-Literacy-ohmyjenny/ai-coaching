@@ -4,6 +4,7 @@ import json
 import time
 import hmac
 import hashlib
+import secrets
 import threading
 import traceback
 import logging
@@ -85,6 +86,11 @@ OPENAI_MAX_OUTPUT_TOKENS = 1500
 
 KST = timezone(timedelta(hours=9))
 PROCESS_ID_RE = re.compile(r"^proc_\d{8}_\d{6}_[0-9a-f]{6}$")
+
+# PoC 시연용 테스트 회원. 실명 대신 이 번호로 글을 구분합니다.
+STUDENT_CODES = [f"학생{i}" for i in range(1, 10)]
+REPORT_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
+MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
 # -----------------------------------------------------------------------
 # 📚 독후 질문 목록 (5학년 파일럿 초안, 30종)
@@ -849,27 +855,39 @@ def build_schema(
 
 
 def _student_view(schema: dict) -> dict:
-    """제출한 학생 본인에게만 돌려주는 결과. 교사용 설명·내부 정보는 제외합니다."""
-    return {
-        "process": {"process_id": schema["process"]["process_id"], "status": "ai_drafted"},
-        "metadata": {"created_at": schema["metadata"]["created_at"]},
-        "lesson_context": {
-            "book_title": (schema["lesson_context"].get("book") or {}).get("title", ""),
-            "question": schema["student_essay"]["prompt"],
+    """학생 화면에 돌려주는 결과. 점수·교사용 설명·내부 정보는 넣지 않습니다.
+
+    - 제출 직후(검수 대기): AI의 잘한 점 / 고칠 점 / 질문만 보여 줍니다. 점수와 AI 수정본은 숨깁니다.
+    - 교사 승인 후(검수 완료): 교사가 고친 첨삭 피드백과 수정본, 수업 참여 한마디를 함께 보여 줍니다.
+    """
+    af = schema.get("ai_feedback") or {}
+    tc = schema.get("teacher_correction") or {}
+    status = (schema.get("process") or {}).get("status") or "ai_drafted"
+    sections = af.get("feedback_sections") or {}
+    view = {
+        "process_id": (schema.get("process") or {}).get("process_id", ""),
+        "status": "completed" if status == "completed" else "pending",
+        "student_code": (schema.get("student") or {}).get("code", ""),
+        "book_title": ((schema.get("lesson_context") or {}).get("book") or {}).get("title", ""),
+        "question": (schema.get("student_essay") or {}).get("prompt", ""),
+        "student_answer": (schema.get("student_essay") or {}).get("student_answer", ""),
+        "submitted_at": (schema.get("student_essay") or {}).get("submitted_at", ""),
+        "ai": {
+            "sections": {k: sections.get(k, "") for k in ("praise", "improve", "question")},
+            "feedback": "" if any(sections.values()) else af.get("ai_draft_feedback", ""),
+            "privacy_note": ("글에 이름이나 학교 같은 개인정보가 보여요. 다음부터는 쓰지 않아요." if af.get("privacy_flag") else ""),
         },
-        "student_essay": {
-            "student_answer": schema["student_essay"]["student_answer"],
-            "submitted_at": schema["student_essay"]["submitted_at"],
-        },
-        "evaluation": schema["evaluation"],
-        "ai_feedback": {
-            "ai_draft_feedback": schema["ai_feedback"]["ai_draft_feedback"],
-            "feedback_sections": schema["ai_feedback"].get("feedback_sections", {}),
-            "privacy_note": ("글에 이름이나 학교 같은 개인정보가 보여요. 다음부터는 쓰지 않아요." if schema["ai_feedback"].get("privacy_flag") else ""),
-            # 개인정보가 감지된 글은 학생 화면에 수정본을 보여 주지 않습니다. (교사 검수 창에는 보입니다)
-            "revised_text": "" if schema["ai_feedback"].get("privacy_flag") else schema["ai_feedback"]["revised_text"],
-        },
+        "teacher": None,
     }
+    if view["status"] == "completed":
+        view["teacher"] = {
+            "feedback": tc.get("teacher_final_feedback") or af.get("final_feedback") or "",
+            # 교사가 승인할 때 다듬은 글을 비웠다면 보내지 않습니다.
+            "revised_text": tc["teacher_revised_text"] if "teacher_revised_text" in tc else (af.get("revised_text") or ""),
+            "lesson_feedback": schema.get("lesson_feedback") or "",
+            "approved_at": af.get("approved_at") or tc.get("corrected_at") or "",
+        }
+    return view
 
 
 # -----------------------------------------------------------------------
@@ -878,6 +896,22 @@ def _student_view(schema: dict) -> dict:
 @app.route("/admin")
 def admin():
     return send_from_directory(".", "admin.html")
+
+
+# 로컬 개발용 정적 파일 (Vercel 에서는 vercel.json 의 정적 빌드가 대신 응답합니다)
+LOCAL_STATIC = {"index.html", "admin.html", "report.html", "script.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"}
+
+
+@app.route("/")
+def local_index():
+    return send_from_directory(BASE_DIR, "index.html")
+
+
+@app.route("/<path:name>")
+def local_static(name):
+    if name not in LOCAL_STATIC:
+        return jsonify({"error": "not found"}), 404
+    return send_from_directory(BASE_DIR, name)
 
 
 @app.get("/api/admin/usage")
@@ -957,12 +991,14 @@ def approve_essay():
         process_id = data.get("process_id")
         final_feedback = str(data.get("final_feedback", "")).strip()
         lesson_feedback = str(data.get("lesson_feedback", ""))
+        revised_text = data.get("revised_text")
+        revised_text = str(revised_text) if revised_text is not None else None
 
         if not _valid_process_id(process_id):
             return jsonify({"error": "올바른 process_id가 필요합니다."}), 400
         if not final_feedback:
             return jsonify({"error": "최종 피드백이 비어있습니다."}), 400
-        if len(final_feedback) > 5000 or len(lesson_feedback) > 5000:
+        if len(final_feedback) > 5000 or len(lesson_feedback) > 5000 or len(revised_text or "") > 5000:
             return jsonify({"error": "피드백이 너무 깁니다."}), 400
 
         now_iso = datetime.utcnow().isoformat() + "Z"
@@ -971,7 +1007,7 @@ def approve_essay():
             essay = _supabase_select_one(process_id)
             if essay is None:
                 return jsonify({"error": "해당 process_id를 가진 데이터를 찾을 수 없습니다."}), 404
-            _apply_approval(essay, final_feedback, lesson_feedback, now_iso)
+            _apply_approval(essay, final_feedback, lesson_feedback, now_iso, revised_text)
             _supabase_update(process_id, essay)
         else:
             out_path = get_schema_path()
@@ -984,7 +1020,7 @@ def approve_essay():
                 )
                 if essay_index is None:
                     return jsonify({"error": "해당 process_id를 가진 데이터를 찾을 수 없습니다."}), 404
-                _apply_approval(essays[essay_index], final_feedback, lesson_feedback, now_iso)
+                _apply_approval(essays[essay_index], final_feedback, lesson_feedback, now_iso, revised_text)
                 _write_essays_locked(out_path, essays)
 
         logger.info(f"[승인 완료] process_id={process_id}")
@@ -995,8 +1031,8 @@ def approve_essay():
         return jsonify({"error": "승인 처리 중 오류가 발생했습니다."}), 500
 
 
-def _apply_approval(essay: dict, final_feedback: str, lesson_feedback: str, now_iso: str) -> None:
-    """essay 딕셔너리에 승인 데이터를 in-place로 적용"""
+def _apply_approval(essay: dict, final_feedback: str, lesson_feedback: str, now_iso: str, revised_text=None) -> None:
+    """essay 딕셔너리에 승인 데이터를 in-place로 적용 (승인하면 학생 화면에 교사 피드백이 보입니다)"""
     essay["process"]["status"] = "completed"
     essay["process"]["current_step"] = 5
     essay["metadata"]["updated_at"] = now_iso
@@ -1009,6 +1045,8 @@ def _apply_approval(essay: dict, final_feedback: str, lesson_feedback: str, now_
         "teacher_final_feedback": final_feedback,
         "ai_draft_feedback": essay.get("ai_feedback", {}).get("ai_draft_feedback", ""),
     })
+    if revised_text is not None:
+        essay["teacher_correction"]["teacher_revised_text"] = revised_text.strip()
 
     essay["lesson_feedback"] = lesson_feedback.strip()
 
@@ -1098,6 +1136,10 @@ def submit():
     if book is None:
         return jsonify({"error": "읽은 책을 먼저 골라 주세요."}), 400
 
+    student_code = data.get("student_code")
+    if student_code not in STUDENT_CODES:
+        return jsonify({"error": "테스트 회원 번호(학생1~학생9)를 먼저 골라 주세요."}), 400
+
     if not text:
         return jsonify({"error": "텍스트가 비어 있습니다."}), 400
     if len(text) < MIN_TEXT_CHARS:
@@ -1168,6 +1210,7 @@ def submit():
         )
         schema["ai_feedback"]["privacy_flag"] = privacy_flag
         schema["ai_feedback"]["injection_flag"] = injection_flag
+        schema["student"] = {"code": student_code}
         schema["process"]["process_id"] = process_id
         _append_essay_safe(schema)
 
@@ -1182,6 +1225,308 @@ def submit():
     except Exception as e:
         logger.error(f"POST /submit 오류: {type(e).__name__}\n{traceback.format_exc()}")
         return jsonify({"error": "글을 처리하는 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요."}), 500
+
+
+# -----------------------------------------------------------------------
+# PoC: 테스트 회원(학생1~9)별 결과 조회 · 학부모 월간 리포트 · 시연 데이터
+# -----------------------------------------------------------------------
+def _essays_all() -> list:
+    if _is_supabase_configured():
+        return _supabase_select_all()
+    with _schema_lock:
+        return _read_essays_locked(get_schema_path())
+
+
+def _essays_by_student(code: str, limit: int = 0) -> list:
+    """특정 테스트 회원의 글 (최신순)"""
+    if _is_supabase_configured():
+        params = {"data->student->>code": f"eq.{code}", "order": "created_at.desc", "select": "data"}
+        if limit:
+            params["limit"] = str(limit)
+        resp = requests.get(f"{SUPABASE_URL}/rest/v1/essays", headers=_supabase_headers(), params=params, timeout=30)
+        resp.raise_for_status()
+        return [row["data"] for row in resp.json() if row.get("data")]
+    essays = [e for e in _essays_all() if (e.get("student") or {}).get("code") == code]
+    essays.sort(key=lambda e: (e.get("student_essay") or {}).get("submitted_at") or "", reverse=True)
+    return essays[:limit] if limit else essays
+
+
+def _kst_month(iso: str) -> str:
+    try:
+        dt = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(KST).strftime("%Y-%m")
+    except (ValueError, AttributeError):
+        return ""
+
+
+def _reports_path() -> str:
+    primary = os.path.join(BASE_DIR, "reports.json")
+    try:
+        with open(primary, "a", encoding="utf-8"):
+            pass
+        return primary
+    except OSError:
+        return "/tmp/reports.json"
+
+
+def _report_save(row: dict) -> None:
+    if _is_supabase_configured():
+        resp = requests.post(f"{SUPABASE_URL}/rest/v1/parent_reports", headers=_supabase_headers(), json=row, timeout=30)
+        if resp.status_code == 404:
+            raise RuntimeError("parent_reports 테이블이 없어요. Supabase SQL Editor에서 supabase_setup.sql 을 다시 실행해 주세요.")
+        resp.raise_for_status()
+        return
+    with _schema_lock:
+        rows = _read_essays_locked(_reports_path())
+        rows.append(row)
+        _write_essays_locked(_reports_path(), rows)
+
+
+def _report_list(code: str) -> list:
+    if _is_supabase_configured():
+        resp = requests.get(
+            f"{SUPABASE_URL}/rest/v1/parent_reports", headers=_supabase_headers(),
+            params={"student_code": f"eq.{code}", "order": "created_at.desc", "select": "token,student_code,month,created_at"},
+            timeout=30,
+        )
+        if resp.status_code == 404:
+            return []
+        resp.raise_for_status()
+        return resp.json()
+    with _schema_lock:
+        rows = _read_essays_locked(_reports_path())
+    rows = [{k: r.get(k) for k in ("token", "student_code", "month", "created_at")} for r in rows if r.get("student_code") == code]
+    return sorted(rows, key=lambda r: r.get("created_at") or "", reverse=True)
+
+
+def _report_get(token: str):
+    if _is_supabase_configured():
+        resp = requests.get(
+            f"{SUPABASE_URL}/rest/v1/parent_reports", headers=_supabase_headers(),
+            params={"token": f"eq.{token}", "select": "data"}, timeout=30,
+        )
+        if resp.status_code == 404:
+            return None
+        resp.raise_for_status()
+        rows = resp.json()
+        return rows[0]["data"] if rows else None
+    with _schema_lock:
+        rows = _read_essays_locked(_reports_path())
+    return next((r["data"] for r in rows if r.get("token") == token), None)
+
+
+SCORE_KEYS = ("vocabulary", "grammar", "logic", "empathy")
+
+
+def _build_monthly_report(code: str, month: str, teacher_comment: str, essays: list) -> dict:
+    """학부모 리포트 내용(발행 시점 스냅샷). 점수는 학부모에게만 보여 줍니다."""
+    items = []
+    for e in essays:
+        submitted = (e.get("student_essay") or {}).get("submitted_at") or ""
+        if _kst_month(submitted) != month:
+            continue
+        dims = (e.get("evaluation") or {}).get("dimensions") or {}
+        scores = {k: int((dims.get(k) or {}).get("value") or 0) for k in SCORE_KEYS}
+        tc = e.get("teacher_correction") or {}
+        af = e.get("ai_feedback") or {}
+        items.append({
+            "submitted_at": submitted,
+            "book": ((e.get("lesson_context") or {}).get("book") or {}).get("title", ""),
+            "question": (e.get("student_essay") or {}).get("prompt", ""),
+            "answer": (e.get("student_essay") or {}).get("student_answer", ""),
+            "approved": (e.get("process") or {}).get("status") == "completed",
+            "scores": scores,
+            "teacher_feedback": tc.get("teacher_final_feedback") or af.get("final_feedback") or "",
+            "revised_text": tc["teacher_revised_text"] if "teacher_revised_text" in tc else (af.get("revised_text") or ""),
+            "demo": bool((e.get("metadata") or {}).get("demo")),
+        })
+    items.sort(key=lambda x: x["submitted_at"])
+    n = len(items)
+    avg = {k: round(sum(i["scores"][k] for i in items) / n, 1) if n else 0 for k in SCORE_KEYS}
+    growth = {k: (items[-1]["scores"][k] - items[0]["scores"][k]) if n >= 2 else 0 for k in SCORE_KEYS}
+    approved = [i for i in items if i["approved"] and i["teacher_feedback"]]
+    best = max(approved, key=lambda i: (sum(i["scores"].values()), i["submitted_at"]), default=None)
+    y, m = month.split("-")
+    return {
+        "student_code": code,
+        "month": month,
+        "month_label": f"{int(y)}년 {int(m)}월",
+        "published_at": datetime.utcnow().isoformat() + "Z",
+        "teacher_comment": teacher_comment,
+        "summary": {
+            "essay_count": n,
+            "approved_count": sum(1 for i in items if i["approved"]),
+            "books": list(dict.fromkeys(i["book"] for i in items if i["book"])),
+            "avg": avg,
+            "growth": growth,
+        },
+        "essays": [{k: i[k] for k in ("submitted_at", "book", "approved", "scores")} for i in items],
+        "highlight": ({k: best[k] for k in ("submitted_at", "book", "question", "answer", "teacher_feedback", "revised_text", "scores")} if best else None),
+        "demo": any(i["demo"] for i in items),
+    }
+
+
+@app.get("/api/my-results")
+def my_results():
+    """테스트 회원 번호로 내 글 결과를 받아 옵니다. (점수 없음, 승인된 글만 교사 피드백 포함)"""
+    code = request.args.get("code", "")
+    if code not in STUDENT_CODES:
+        return jsonify({"error": "테스트 회원 번호(학생1~학생9)를 골라 주세요."}), 400
+    try:
+        return jsonify({"code": code, "results": [_student_view(e) for e in _essays_by_student(code, limit=30)]})
+    except Exception as e:
+        logger.error(f"GET /api/my-results 오류: {type(e).__name__}")
+        return jsonify({"error": "결과를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."}), 500
+
+
+@app.get("/api/admin/reports")
+@admin_required
+def admin_list_reports():
+    code = request.args.get("student_code", "")
+    if code not in STUDENT_CODES:
+        return jsonify({"error": "올바른 학생 번호가 필요합니다."}), 400
+    try:
+        return jsonify({"reports": _report_list(code)})
+    except Exception as e:
+        logger.error(f"GET /api/admin/reports 오류: {e}")
+        return jsonify({"error": "리포트 목록을 불러오지 못했습니다."}), 500
+
+
+@app.post("/api/admin/reports")
+@admin_required
+def admin_publish_report():
+    """학부모 월간 리포트 발행: 그 달 글을 모아 스냅샷을 저장하고 비공개 링크용 토큰을 돌려줍니다."""
+    data = request.get_json(force=True, silent=True) or {}
+    code = data.get("student_code")
+    month = str(data.get("month", ""))
+    comment = str(data.get("teacher_comment", "")).strip()
+    if code not in STUDENT_CODES:
+        return jsonify({"error": "올바른 학생 번호가 필요합니다."}), 400
+    if not MONTH_RE.match(month):
+        return jsonify({"error": "달은 2026-12 같은 형식이어야 합니다."}), 400
+    if len(comment) > 2000:
+        return jsonify({"error": "선생님 한마디가 너무 깁니다."}), 400
+    try:
+        report = _build_monthly_report(code, month, comment, _essays_by_student(code))
+        if report["summary"]["essay_count"] == 0:
+            return jsonify({"error": "그 달에 쓴 글이 없어 리포트를 만들 수 없어요."}), 400
+        token = secrets.token_urlsafe(18)
+        _report_save({"token": token, "student_code": code, "month": month, "data": report,
+                      "created_at": report["published_at"]})
+        logger.info(f"[리포트 발행] {code} {month}")
+        return jsonify({"success": True, "token": token, "report": report})
+    except RuntimeError as e:
+        return jsonify({"error": str(e)}), 503
+    except Exception as e:
+        logger.error(f"POST /api/admin/reports 오류: {e}\n{traceback.format_exc()}")
+        return jsonify({"error": "리포트를 만들지 못했습니다."}), 500
+
+
+@app.get("/api/report/<token>")
+def public_report(token):
+    """학부모용 비공개 링크. 토큰을 아는 사람만 볼 수 있습니다."""
+    if not REPORT_TOKEN_RE.match(token or ""):
+        return jsonify({"error": "리포트를 찾을 수 없어요."}), 404
+    try:
+        report = _report_get(token)
+    except Exception as e:
+        logger.error(f"GET /api/report 오류: {type(e).__name__}")
+        return jsonify({"error": "리포트를 불러오지 못했어요."}), 500
+    if not report:
+        return jsonify({"error": "리포트를 찾을 수 없어요."}), 404
+    return jsonify({"report": report})
+
+
+def _demo_essay(code: str, item: dict, submitted: datetime, seq: int) -> dict:
+    book = BOOKS_BY_ID[item["book_id"]]
+    sections = item["sections"]
+    achievement_2015, _ = load_achievement_standard_and_desc()
+    schema = build_schema(
+        student_text=item["answer"],
+        feedback_text="\n\n".join(v for v in sections.values() if v),
+        achievement_explanation="(시연용 예시 데이터) 성취기준에 따라 생각과 근거를 갖추어 글을 썼는지 살펴보았습니다.",
+        revised_text=item["revised"],
+        scores=item["scores"],
+        achievement_2015=achievement_2015,
+        text_description=f"학생은 '{book['title']}'을(를) 읽고 질문에 답했습니다.",
+        book=book,
+        sections=sections,
+    )
+    iso = submitted.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000000Z")
+    stamp = submitted.astimezone(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    schema["process"]["process_id"] = f"proc_{stamp}_{secrets.token_hex(3)}"
+    schema["metadata"].update({"created_at": iso, "updated_at": iso, "demo": True})
+    schema["student_essay"]["submitted_at"] = iso
+    schema["ai_feedback"].update({"created_at": iso, "privacy_flag": False, "injection_flag": False})
+    schema["student"] = {"code": code}
+    if item["approved"]:
+        approved = (submitted + timedelta(hours=20)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000000Z")
+        _apply_approval(schema, item["teacher"], item["lesson"], approved)
+    return schema
+
+
+def _delete_demo_essays(code=None) -> int:
+    if _is_supabase_configured():
+        params = {"data->metadata->>demo": "eq.true"}
+        if code:
+            params["data->student->>code"] = f"eq.{code}"
+        resp = requests.delete(f"{SUPABASE_URL}/rest/v1/essays", headers=_supabase_headers(), params=params, timeout=30)
+        resp.raise_for_status()
+        removed = len(resp.json())
+        if not code:
+            r2 = requests.delete(f"{SUPABASE_URL}/rest/v1/parent_reports", headers=_supabase_headers(),
+                                 params={"data->>demo": "eq.true"}, timeout=30)
+            if r2.status_code != 404:
+                r2.raise_for_status()
+        return removed
+    with _schema_lock:
+        essays = _read_essays_locked(get_schema_path())
+        kept = [e for e in essays if not ((e.get("metadata") or {}).get("demo")
+                                          and (code is None or (e.get("student") or {}).get("code") == code))]
+        _write_essays_locked(get_schema_path(), kept)
+        if not code:
+            rows = _read_essays_locked(_reports_path())
+            _write_essays_locked(_reports_path(), [r for r in rows if not (r.get("data") or {}).get("demo")])
+    return len(essays) - len(kept)
+
+
+@app.post("/api/admin/demo")
+@admin_required
+def admin_seed_demo():
+    """시연용 예시 글을 이번 달 날짜로 넣습니다. (AI 호출 없음, 다시 누르면 새로 덮어씀)"""
+    from demo_data import DEMO_ESSAYS
+    data = request.get_json(force=True, silent=True) or {}
+    code = data.get("student_code", "학생1")
+    if code not in STUDENT_CODES:
+        return jsonify({"error": "올바른 학생 번호가 필요합니다."}), 400
+    try:
+        _delete_demo_essays(code)
+        now = datetime.now(KST)
+        for seq, item in enumerate(DEMO_ESSAYS):
+            day = min(item["day"], now.day)
+            submitted = now.replace(day=day, hour=16, minute=10 + seq * 7, second=0, microsecond=0)
+            if submitted > now:
+                submitted = now - timedelta(minutes=(len(DEMO_ESSAYS) - seq) * 30)
+            _append_essay_safe(_demo_essay(code, item, submitted, seq))
+        logger.info(f"[시연 데이터] {code} {len(DEMO_ESSAYS)}건")
+        return jsonify({"success": True, "count": len(DEMO_ESSAYS), "student_code": code})
+    except Exception as e:
+        logger.error(f"POST /api/admin/demo 오류: {e}\n{traceback.format_exc()}")
+        return jsonify({"error": "시연 데이터를 넣지 못했습니다."}), 500
+
+
+@app.delete("/api/admin/demo")
+@admin_required
+def admin_clear_demo():
+    """시연용 예시 글과 시연 글로 만든 리포트를 모두 지웁니다. 직접 쓴 글은 남습니다."""
+    try:
+        removed = _delete_demo_essays()
+        return jsonify({"success": True, "removed": removed})
+    except Exception as e:
+        logger.error(f"DELETE /api/admin/demo 오류: {e}\n{traceback.format_exc()}")
+        return jsonify({"error": "시연 데이터를 지우지 못했습니다."}), 500
 
 
 KEEPALIVE_PATH = "/api/cron/keepalive"

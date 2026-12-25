@@ -161,6 +161,59 @@
         .modal-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 16px 24px; border-top: 1px solid var(--line); background: #FAFBFA; }
         .modal-foot .when { font-size: 13px; color: var(--sub); }
 
+        /* 보기 전환 */
+        .viewtabs { display: inline-flex; gap: 4px; background: var(--card); padding: 4px; border-radius: 12px; margin-top: 22px; box-shadow: 0 1px 2px rgba(12,88,70,.06); }
+        .viewtabs button { padding: 8px 16px; border-radius: 9px; font-size: 14px; font-weight: 700; color: var(--sub); display: inline-flex; align-items: center; gap: 6px; }
+        .viewtabs button.on { background: var(--deep); color: #fff; }
+        .t-code { background: var(--peri-soft); color: #4D52B8; }
+        .t-demo { background: var(--bg); color: var(--sub); }
+
+        /* 학생별 */
+        .students { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; padding: 18px 22px 22px; }
+        .scard { text-align: left; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; transition: border-color .15s, transform .15s; background: #fff; }
+        .scard:hover { border-color: var(--deep); transform: translateY(-1px); }
+        .scard b { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+        .scard .sub { font-size: 13px; color: var(--sub); margin-top: 2px; }
+        .scard .mini { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+        .scard.empty-s { opacity: .55; }
+        .detail-head { display: flex; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+        .detail-head h2 { font-size: 18px; font-weight: 800; }
+        .detail-body { padding: 18px 22px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+        .sec-title { font-size: 14px; font-weight: 800; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+        .chartbox { position: relative; }
+        .chartbox svg { width: 100%; height: auto; display: block; overflow: visible; }
+        .tip-box { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; line-height: 1.5; padding: 8px 10px; border-radius: 8px; white-space: nowrap; opacity: 0; transition: opacity .1s; transform: translate(-50%, -110%); }
+        .tip-box b { font-size: 13px; }
+        .report-form { border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+        .report-form select, .report-form textarea { width: 100%; font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 6px; color: var(--ink); background: #fff; }
+        .report-form textarea { min-height: 90px; resize: vertical; line-height: 1.6; }
+        .report-form label { font-size: 13px; font-weight: 700; color: var(--sub); display: block; margin-top: 10px; }
+        .rlist { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+        .rrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; background: var(--bg); border-radius: 10px; padding: 8px 10px; }
+        .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+        /* 학부모 휴대폰 미리보기 */
+        .phone-wrap { display: none; position: fixed; inset: 0; background: rgba(10,30,24,.6); z-index: 1500; align-items: center; justify-content: center; padding: 16px; flex-direction: column; gap: 14px; }
+        .phone-wrap.active { display: flex; }
+        .phone { width: 300px; height: 600px; border-radius: 44px; background: #10221C; padding: 12px; box-shadow: 0 30px 80px rgba(0,0,0,.4); }
+        .screen { width: 100%; height: 100%; border-radius: 34px; overflow: hidden; position: relative;
+            background: radial-gradient(circle at 30% 20%, #2E8B6B 0%, #0C5846 45%, #07362B 100%); color: #fff; text-align: center; }
+        .screen .clock { font-size: 58px; font-weight: 300; margin-top: 64px; letter-spacing: -1px; line-height: 1; }
+        .screen .date { font-size: 14px; opacity: .85; margin-top: 6px; }
+        .pnotice { position: absolute; left: 12px; right: 12px; top: 210px; background: rgba(255,255,255,.92); color: var(--ink); border-radius: 18px; padding: 11px 12px; display: flex; gap: 10px; text-align: left; cursor: pointer;
+            transform: translateY(-30px) scale(.96); opacity: 0; transition: all .5s cubic-bezier(.2,.9,.3,1.2); }
+        .pnotice.show { transform: none; opacity: 1; }
+        .pnotice .nicon { width: 34px; height: 34px; border-radius: 9px; background: var(--deep); display: flex; align-items: center; justify-content: center; flex: none; }
+        .pnotice .nicon .ico { stroke: #fff; }
+        .pnotice .h { font-size: 11.5px; color: var(--sub); display: flex; justify-content: space-between; }
+        .pnotice .h b { color: var(--ink); }
+        .pnotice .t { font-size: 13px; font-weight: 700; line-height: 1.4; margin-top: 1px; }
+        .screen .hint { position: absolute; bottom: 26px; left: 0; right: 0; font-size: 12px; opacity: .75; }
+        .phone-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+        .phone-actions .btn-soft { background: #fff; }
+
+        @media (max-width: 900px) { .detail-body { grid-template-columns: 1fr; } }
+
         /* 비밀번호 창 */
         .login { position: fixed; inset: 0; background: rgba(10, 30, 24, .55); display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px; }
         .login form { background: #fff; border-radius: 20px; padding: 28px; width: min(380px, 100%); box-shadow: 0 30px 80px rgba(0,0,0,.25); }
@@ -218,6 +271,12 @@
             <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
             <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></symbol>
             <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5h.01"/></symbol>
+            <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.6 5.2"/></symbol>
+            <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+            <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+            <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+            <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+            <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></symbol>
             <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9.5c0-1.2 1.3-2 3-2s3 .8 3 2-1.3 1.8-3 2.2-3 1-3 2.3 1.3 2 3 2 3-.8 3-2M12 6v1.5M12 16.5V18"/></symbol>
         </defs>
     </svg>
@@ -265,7 +324,14 @@
             <span class="txt">불러오는 중...</span>
         </section>
 
-        <section class="panel">
+        <div class="viewtabs" role="tablist">
+            <button id="tabList" class="on" onclick="switchView('list')"><svg class="ico"><use href="#i-list"/></svg>글 목록</button>
+            <button id="tabStudents" onclick="switchView('students')"><svg class="ico"><use href="#i-users"/></svg>학생별</button>
+        </div>
+
+        <section class="panel" id="studentsPanel" style="display:none"></section>
+
+        <section class="panel" id="listPanel">
             <div class="panel-head">
                 <h2><span id="listTitle">전체 글</span><span class="count" id="listCount"></span></h2>
             </div>
@@ -292,9 +358,30 @@
                 <span class="when" id="reviewWhen"></span>
                 <div class="actions">
                     <button class="btn btn-soft" onclick="closeReviewModal()">닫기</button>
-                    <button class="btn btn-primary btn-approve" onclick="approveAndSend()"><svg class="ico"><use href="#i-check"/></svg>최종 승인</button>
+                    <button class="btn btn-primary btn-approve" onclick="approveAndSend()"><svg class="ico"><use href="#i-send"/></svg>승인하고 학생에게 보내기</button>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- 학부모 휴대폰 미리보기 -->
+    <div class="phone-wrap" id="phoneWrap" onclick="if(event.target===this)closePhone()">
+        <div class="phone"><div class="screen">
+            <div class="clock" id="phoneClock">9:41</div>
+            <div class="date" id="phoneDate"></div>
+            <div class="pnotice" id="pnotice" onclick="openPublishedReport()">
+                <div class="nicon"><svg class="ico"><use href="#i-bell"/></svg></div>
+                <div style="flex:1;min-width:0">
+                    <div class="h"><b>AI 문해력 코칭</b><span>지금</span></div>
+                    <div class="t" id="pnoticeText"></div>
+                </div>
+            </div>
+            <div class="hint">알림을 누르면 학부모 리포트가 열려요</div>
+        </div></div>
+        <div class="phone-actions">
+            <button class="btn btn-soft" onclick="copyPublishedLink()"><svg class="ico"><use href="#i-link"/></svg>링크 복사</button>
+            <button class="btn btn-primary" onclick="openPublishedReport()">리포트 열기</button>
+            <button class="btn btn-soft" onclick="closePhone()">닫기</button>
         </div>
     </div>
 
@@ -442,7 +529,8 @@
                 });
                 allEssaysData = rawEssays;
                 updateAllStats(allEssaysData);
-                filterEssays(currentFilter);
+                if (currentView === 'students') switchView('students');
+                else filterEssays(currentFilter);
             } catch (error) {
                 list.innerHTML = `
                     <div class="empty">${icon('i-alert')}
@@ -458,6 +546,7 @@
 
         function filterEssays(status) {
             currentFilter = status;
+            if (currentView !== 'list') { currentView = 'list'; switchView('list'); return; }
             document.querySelectorAll('.tile.filter').forEach(btn => btn.classList.remove('active'));
             document.getElementById(FILTER_IDS[status]).classList.add('active');
             document.getElementById('listTitle').textContent = FILTER_TITLES[status];
@@ -486,7 +575,6 @@
             const dateStr = submittedAt ? new Date(submittedAt).toLocaleString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '날짜 없음';
             const book = essay.lesson_context?.book?.title;
             const af = essay.ai_feedback || {};
-            const sent = essay.report_status || {};
 
             const tags = [];
             tags.push(status === 'completed'
@@ -495,15 +583,11 @@
             if (pid && pid === newestId) tags.push('<span class="tag t-new">NEW</span>');
             if (af.privacy_flag) tags.push(`<span class="tag t-privacy">${icon('i-lock')}개인정보</span>`);
             if (af.injection_flag) tags.push(`<span class="tag t-inject">${icon('i-shield')}AI 지시 문장</span>`);
+            if (essay.student?.code) tags.unshift(`<span class="tag t-code">${icon('i-user')}${escapeHtml(essay.student.code)}</span>`);
+            if (essay.metadata?.demo) tags.push('<span class="tag t-demo">시연</span>');
 
             const pill = (k, label, cls) => `<span class="pill ${cls}">${label} ${scoreOf(essay, k)}</span>`;
-            const reportBtns = status === 'completed' ? `
-                <button class="btn btn-soft" onclick="event.stopPropagation(); sendReport('${pid}', 'student')" ${sent.student_sent ? 'disabled' : ''}>
-                    ${icon(sent.student_sent ? 'i-check' : 'i-send')}${sent.student_sent ? '학생 리포트 보냄' : '학생 리포트'}
-                </button>
-                <button class="btn btn-soft" onclick="event.stopPropagation(); sendReport('${pid}', 'parent')" ${sent.parent_sent ? 'disabled' : ''}>
-                    ${icon(sent.parent_sent ? 'i-check' : 'i-send')}${sent.parent_sent ? '학부모 리포트 보냄' : '학부모 리포트'}
-                </button>` : '';
+            const reportBtns = '';
 
             return `
                 <div class="essay" onclick="openReviewModal(${index})" tabindex="0" onkeydown="if(event.key==='Enter')openReviewModal(${index})">
@@ -595,7 +679,7 @@
 
             const alerts = [];
             if (af.injection_flag) alerts.push(`<div class="alert" style="background:var(--red-soft);color:var(--red)">${icon('i-shield')}<div><b>AI에게 지시하는 문장이 들어 있어요</b>"지시를 무시해", "점수를 5점으로" 같은 문장이에요. 점수와 피드백이 그대로 따랐는지 한 번 더 확인해 주세요.</div></div>`);
-            if (af.privacy_flag) alerts.push(`<div class="alert" style="background:var(--orange-soft);color:#B5502A">${icon('i-lock')}<div><b>개인정보가 보여요</b>이름이나 학교 같은 정보가 들어 있어요. 학생 화면에는 수정본을 보여 주지 않았어요.</div></div>`);
+            if (af.privacy_flag) alerts.push(`<div class="alert" style="background:var(--orange-soft);color:#B5502A">${icon('i-lock')}<div><b>개인정보가 보여요</b>이름이나 학교 같은 정보가 들어 있어요. 학생에게 보내기 전에 다듬은 글에 개인정보가 없는지 확인해 주세요.</div></div>`);
 
             const hasSec = sec.praise || sec.improve || sec.question;
             const feedbackHtml = hasSec ? `
@@ -626,6 +710,11 @@
                     <textarea id="feedbackEditor" placeholder="글 첨삭 피드백을 입력하세요...">${escapeHtml(finalFeedback)}</textarea>
                 </div>
                 <div class="field">
+                    <label for="revisedEditor">학생에게 보낼 다듬은 글</label>
+                    <div class="hint">AI 추천 수정본을 바탕으로 고쳐 주세요. 비워 두면 다듬은 글은 보내지 않아요.</div>
+                    <textarea id="revisedEditor" placeholder="학생에게 보낼 다듬은 글...">${escapeHtml(essay.teacher_correction?.teacher_revised_text ?? af.revised_text ?? '')}</textarea>
+                </div>
+                <div class="field">
                     <label for="lessonFeedbackEditor">수업 참여 피드백</label>
                     <div class="hint">수업 참여도와 태도에 대한 한마디를 적어 주세요. (선택)</div>
                     <textarea id="lessonFeedbackEditor" style="min-height:90px" placeholder="수업 참여 피드백을 입력하세요...">${escapeHtml(essay.lesson_feedback || '')}</textarea>
@@ -649,8 +738,9 @@
             const processId = modal.getAttribute('data-process-id');
             const finalFeedback = document.getElementById('feedbackEditor').value.trim();
             const lessonFeedback = (document.getElementById('lessonFeedbackEditor')?.value || '').trim();
+            const revisedText = (document.getElementById('revisedEditor')?.value || '').trim();
             if (!finalFeedback) { toast('글 첨삭 피드백을 입력해 주세요.', true); return; }
-            if (!confirm('이 피드백으로 최종 승인할까요? 승인하면 "검수 완료"로 바뀌어요.')) return;
+            if (!confirm('이 피드백으로 승인할까요? 승인하면 학생 화면에 첨삭 피드백과 다듬은 글이 바로 도착해요.')) return;
 
             const approveBtn = document.querySelector('.btn-approve');
             const originalHtml = approveBtn.innerHTML;
@@ -660,13 +750,13 @@
                 const response = await adminFetch(`${window.API_BASE}/api/essays/approve`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ process_id: processId, final_feedback: finalFeedback, lesson_feedback: lessonFeedback })
+                    body: JSON.stringify({ process_id: processId, final_feedback: finalFeedback, lesson_feedback: lessonFeedback, revised_text: revisedText })
                 });
                 if (!response.ok) {
                     const errorData = await response.json().catch(() => ({}));
                     throw new Error(errorData.error || '승인 처리에 실패했어요.');
                 }
-                toast('승인했어요. 피드백이 저장됐어요.');
+                toast('승인했어요. 학생에게 피드백을 보냈어요.');
                 closeReviewModal();
                 loadEssays();
             } catch (error) {
@@ -703,11 +793,236 @@
             }
         }
 
+        // ======================================================
+        // 보기 전환: 글 목록 / 학생별
+        // ======================================================
+        const STUDENT_CODES = ['학생1', '학생2', '학생3', '학생4', '학생5', '학생6', '학생7', '학생8', '학생9'];
+        const DIMS = [['vocabulary', '어휘', 'av-v'], ['grammar', '문법', 'av-g'], ['logic', '논리', 'av-l'], ['empathy', '공감', 'av-e']];
+        let currentView = 'list';
+        let currentStudent = null;
+        let lastPublished = null;
+
+        function switchView(view) {
+            currentView = view;
+            document.getElementById('tabList').classList.toggle('on', view === 'list');
+            document.getElementById('tabStudents').classList.toggle('on', view === 'students');
+            document.getElementById('listPanel').style.display = view === 'list' ? '' : 'none';
+            document.getElementById('studentsPanel').style.display = view === 'students' ? '' : 'none';
+            if (view === 'list') { filterEssays(currentFilter); return; }
+            updateStats(allEssaysData);
+            if (currentStudent) openStudent(currentStudent);
+            else renderStudents();
+        }
+
+        const essaysOf = code => allEssaysData.filter(e => (e.student?.code || '') === code);
+        const kstMonth = iso => {
+            if (!iso) return '';
+            const d = new Date(new Date(iso).getTime() + 9 * 3600 * 1000);
+            return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+        };
+        const avgOf = (list, k) => list.length ? (list.reduce((s, e) => s + scoreOf(e, k), 0) / list.length).toFixed(1) : '-';
+
+        function renderStudents() {
+            currentStudent = null;
+            const panel = document.getElementById('studentsPanel');
+            const noCode = allEssaysData.filter(e => !e.student?.code).length;
+            const cards = STUDENT_CODES.map(code => {
+                const list = essaysOf(code);
+                const wait = list.filter(e => (e.process?.status || '') !== 'completed').length;
+                const mini = list.length
+                    ? DIMS.map(([k, label, cls]) => `<span class="pill ${cls}">${label} ${avgOf(list, k)}</span>`).join('')
+                    : '<span class="pill" style="background:var(--bg);color:var(--sub)">아직 글이 없어요</span>';
+                return `<button class="scard${list.length ? '' : ' empty-s'}" onclick="openStudent('${code}')">
+                    <b>${icon('i-user')}${code}</b>
+                    <div class="sub">글 ${list.length}편${wait ? ` · 검수 대기 ${wait}` : ''}</div>
+                    <div class="mini">${mini}</div>
+                </button>`;
+            }).join('');
+            panel.innerHTML = `
+                <div class="panel-head">
+                    <h2>학생별 보기<span class="count">테스트 회원 9명${noCode ? ` · 번호 없는 예전 글 ${noCode}건` : ''}</span></h2>
+                    <div class="toolbar">
+                        <button class="btn btn-soft" onclick="seedDemo()">${icon('i-flask')}학생1 시연 데이터 넣기</button>
+                        <button class="btn btn-danger" onclick="clearDemo()">${icon('i-trash')}시연 데이터 지우기</button>
+                    </div>
+                </div>
+                <div class="students">${cards}</div>`;
+        }
+
+        function scoreChart(list) {
+            // 글마다 평균 점수(4가지 평균) 한 줄. 마우스를 올리면 4가지 점수가 보여요.
+            const pts = list.slice().sort((a, b) => new Date(a.student_essay?.submitted_at || 0) - new Date(b.student_essay?.submitted_at || 0));
+            if (pts.length < 2) return '<div class="empty" style="padding:24px">글이 2편 이상이면 점수 변화가 그래프로 보여요.</div>';
+            const W = 560, H = 200, L = 30, R = 14, T = 14, B = 30;
+            const x = i => L + (pts.length === 1 ? 0 : i * (W - L - R) / (pts.length - 1));
+            const y = v => T + (5 - v) * (H - T - B) / 4;
+            const avg = e => DIMS.reduce((s, [k]) => s + scoreOf(e, k), 0) / 4;
+            const grid = [1, 2, 3, 4, 5].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#E4EAE7" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" font-size="11" fill="#6B7A73" text-anchor="end">${v}</text>`).join('');
+            const path = pts.map((e, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(avg(e)).toFixed(1)}`).join(' ');
+            const dates = pts.map((e, i) => (i === 0 || i === pts.length - 1 || pts.length <= 6)
+                ? `<text x="${x(i)}" y="${H - 8}" font-size="11" fill="#6B7A73" text-anchor="middle">${new Date(e.student_essay?.submitted_at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}</text>` : '').join('');
+            const dots = pts.map((e, i) => {
+                const tip = `<b>${escapeHtml(e.lesson_context?.book?.title || '')}</b><br>평균 ${avg(e).toFixed(1)} · ` + DIMS.map(([k, l]) => `${l} ${scoreOf(e, k)}`).join(' · ');
+                return `<g class="pt" data-tip="${escapeHtml(tip)}" data-x="${x(i)}" data-y="${y(avg(e))}">
+                    <circle cx="${x(i)}" cy="${y(avg(e))}" r="16" fill="transparent"/>
+                    <circle cx="${x(i)}" cy="${y(avg(e))}" r="5" fill="#0C5846" stroke="#fff" stroke-width="2"/></g>`;
+            }).join('');
+            return `<div class="chartbox" id="chartbox">
+                <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="글마다 평균 점수 변화">${grid}
+                    <path d="${path}" fill="none" stroke="#0C5846" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}${dates}</svg>
+                <div class="tip-box" id="tipBox"></div></div>`;
+        }
+
+        function bindChart() {
+            const box = document.getElementById('chartbox');
+            if (!box) return;
+            const tipEl = document.getElementById('tipBox');
+            const svg = box.querySelector('svg');
+            box.querySelectorAll('.pt').forEach(g => {
+                g.addEventListener('mouseenter', () => {
+                    const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+                    tipEl.innerHTML = g.dataset.tip;
+                    tipEl.style.left = (g.dataset.x * scale) + 'px';
+                    tipEl.style.top = (g.dataset.y * scale - 8) + 'px';
+                    tipEl.style.opacity = 1;
+                });
+                g.addEventListener('mouseleave', () => { tipEl.style.opacity = 0; });
+            });
+        }
+
+        async function openStudent(code) {
+            currentStudent = code;
+            const list = essaysOf(code).slice().sort((a, b) => new Date(b.student_essay?.submitted_at || 0) - new Date(a.student_essay?.submitted_at || 0));
+            window.essaysData = list;
+            const months = [...new Set(list.map(e => kstMonth(e.student_essay?.submitted_at)).filter(Boolean))].sort().reverse();
+            const monthLabel = m => { const [y, mm] = m.split('-'); return `${y}년 ${Number(mm)}월`; };
+            const newestId = allEssaysData[0]?.process?.process_id;
+            const wait = list.filter(e => (e.process?.status || '') !== 'completed').length;
+            const panel = document.getElementById('studentsPanel');
+            panel.innerHTML = `
+                <div class="detail-head">
+                    <button class="icon-btn" onclick="renderStudents()" aria-label="학생 목록으로">${icon('i-back')}</button>
+                    <h2>${code}</h2>
+                    <span class="count" style="color:var(--sub);font-weight:600">글 ${list.length}편 · 검수 대기 ${wait}</span>
+                    <div style="flex:1"></div>
+                    <div class="pills">${DIMS.map(([k, l, cls]) => `<span class="pill ${cls}">${l} 평균 ${avgOf(list, k)}</span>`).join('')}</div>
+                </div>
+                <div class="detail-body">
+                    <div>
+                        <div class="sec-title">${icon('i-chart')}글마다 평균 점수 (5점 만점)</div>
+                        ${scoreChart(list)}
+                    </div>
+                    <div class="report-form">
+                        <div class="sec-title">${icon('i-send')}학부모 월간 리포트</div>
+                        ${months.length ? `
+                        <label for="rMonth">어느 달인가요?</label>
+                        <select id="rMonth">${months.map(m => `<option value="${m}">${monthLabel(m)} (${list.filter(e => kstMonth(e.student_essay?.submitted_at) === m).length}편)</option>`).join('')}</select>
+                        <label for="rComment">선생님 한마디</label>
+                        <textarea id="rComment" placeholder="이번 달 아이의 성장과 다음 달 목표를 적어 주세요."></textarea>
+                        <button class="btn btn-primary" style="margin-top:12px;width:100%" onclick="publishReport('${code}')">${icon('i-send')}리포트 발행하고 학부모에게 보내기</button>`
+                        : '<div class="empty" style="padding:16px">아직 글이 없어 리포트를 만들 수 없어요.</div>'}
+                        <div class="rlist" id="rList"></div>
+                    </div>
+                </div>
+                <div class="panel-head" style="border-top:1px solid var(--line)"><h2>${code}의 글<span class="count">${list.length}건</span></h2></div>
+                <div>${list.length ? list.map((e, i) => renderEssayRow(e, i, newestId)).join('') : `<div class="empty">${icon('i-inbox')}이 학생은 아직 글이 없어요.</div>`}</div>`;
+            bindChart();
+            loadReportList(code);
+        }
+
+        async function loadReportList(code) {
+            const box = document.getElementById('rList');
+            if (!box) return;
+            try {
+                const resp = await adminFetch(`${window.API_BASE}/api/admin/reports?student_code=${encodeURIComponent(code)}`);
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.error || '');
+                const rows = data.reports || [];
+                if (currentStudent !== code) return;
+                box.innerHTML = rows.length ? '<div class="sec-title" style="margin:6px 0 0">발행한 리포트</div>' + rows.map(r => {
+                    const [y, m] = (r.month || '').split('-');
+                    const when = r.created_at ? new Date(r.created_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+                    return `<div class="rrow"><span><b>${y}년 ${Number(m)}월</b> · ${when} 발행</span>
+                        <span class="actions"><button class="btn btn-soft" style="padding:5px 10px" onclick="copyLink('${r.token}')">${icon('i-link')}링크</button>
+                        <a class="btn btn-soft" style="padding:5px 10px;text-decoration:none" href="${reportUrl(r.token)}" target="_blank" rel="noopener">열기</a></span></div>`;
+                }).join('') : '';
+            } catch (e) {
+                box.innerHTML = '';
+            }
+        }
+
+        const reportUrl = token => `${location.origin}/report.html?t=${encodeURIComponent(token)}`;
+
+        async function copyLink(token) {
+            try { await navigator.clipboard.writeText(reportUrl(token)); toast('학부모용 링크를 복사했어요.'); }
+            catch (e) { prompt('아래 링크를 복사해 주세요.', reportUrl(token)); }
+        }
+
+        async function publishReport(code) {
+            const month = document.getElementById('rMonth').value;
+            const comment = document.getElementById('rComment').value.trim();
+            const [y, m] = month.split('-');
+            if (!confirm(`${code}의 ${y}년 ${Number(m)}월 리포트를 발행할까요? 학부모용 비공개 링크가 만들어져요.`)) return;
+            try {
+                const resp = await adminFetch(`${window.API_BASE}/api/admin/reports`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ student_code: code, month, teacher_comment: comment })
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok) throw new Error(data.error || '리포트를 만들지 못했어요.');
+                lastPublished = { token: data.token, code, label: data.report.month_label };
+                loadReportList(code);
+                showPhone();
+            } catch (e) {
+                toast('오류: ' + e.message, true);
+            }
+        }
+
+        function showPhone() {
+            const now = new Date();
+            document.getElementById('phoneClock').textContent = now.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', hour12: false });
+            document.getElementById('phoneDate').textContent = now.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
+            document.getElementById('pnoticeText').textContent = `${lastPublished.code}의 ${lastPublished.label} 글쓰기 리포트가 도착했어요. 눌러서 확인해 보세요.`;
+            const n = document.getElementById('pnotice');
+            n.classList.remove('show');
+            document.getElementById('phoneWrap').classList.add('active');
+            setTimeout(() => n.classList.add('show'), 700);
+        }
+        function closePhone() { document.getElementById('phoneWrap').classList.remove('active'); }
+        function openPublishedReport() { if (lastPublished) window.open(reportUrl(lastPublished.token), '_blank', 'noopener'); }
+        function copyPublishedLink() { if (lastPublished) copyLink(lastPublished.token); }
+
+        async function seedDemo() {
+            if (!confirm('학생1에게 이번 달 시연용 예시 글 6편을 넣을까요? (AI 비용 없음, 이미 넣은 시연 글은 새로 바뀌어요)')) return;
+            try {
+                const resp = await adminFetch(`${window.API_BASE}/api/admin/demo`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ student_code: '학생1' })
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok) throw new Error(data.error || '시연 데이터를 넣지 못했어요.');
+                toast(`학생1에게 시연 글 ${data.count}편을 넣었어요.`);
+                currentStudent = '학생1';
+                await loadEssays();
+            } catch (e) { toast('오류: ' + e.message, true); }
+        }
+
+        async function clearDemo() {
+            if (!confirm('시연용 예시 글과, 그 글로 만든 학부모 리포트를 모두 지울까요? 직접 쓴 글은 남아요.')) return;
+            try {
+                const resp = await adminFetch(`${window.API_BASE}/api/admin/demo`, { method: 'DELETE' });
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok) throw new Error(data.error || '지우지 못했어요.');
+                toast(`시연 글 ${data.removed}편을 지웠어요.`);
+                currentStudent = null;
+                await loadEssays();
+            } catch (e) { toast('오류: ' + e.message, true); }
+        }
+
         // 배경 클릭 / ESC 로 닫기
         document.addEventListener('DOMContentLoaded', () => {
             const modal = document.getElementById('reviewModal');
             modal.addEventListener('click', e => { if (e.target === modal) closeReviewModal(); });
-            document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReviewModal(); });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeReviewModal(); closePhone(); } });
         });
     </script>
 </body>
