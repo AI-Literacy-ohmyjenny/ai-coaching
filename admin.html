@@ -3,593 +3,302 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0C5846">
     <title>교사 관리자 페이지 - AI 문해력 논술 코칭</title>
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        /* 학생 화면(index.html)과 같은 색 체계 */
+        :root {
+            --deep: #0C5846;
+            --deep-2: #0A4A3B;
+            --mint: #67C9A0;
+            --mint-soft: #E6F5EE;
+            --orange: #FF8B5E;
+            --orange-soft: #FFF1EA;
+            --peri: #8E92F2;
+            --peri-soft: #EFF0FE;
+            --sand: #F6C877;
+            --sand-soft: #FDF5E4;
+            --red: #D64545;
+            --red-soft: #FDECEC;
+            --ink: #17221D;
+            --sub: #6B7A73;
+            --line: #E4EAE7;
+            --bg: #F4F6F5;
+            --card: #FFFFFF;
+            --radius: 16px;
         }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: 'Pretendard', 'Malgun Gothic', '맑은 고딕', system-ui, sans-serif;
-            background: #FCF9F2;
-            min-height: 100vh;
-            padding: 24px;
-            position: relative;
-            overflow-x: hidden;
-            color: #1A1A1A;
-        }
-
-        /* 배경 장식 제거 */
-        .cloud {
-            display: none;
-        }
-
-        /* 헤더 */
-        .header {
-            text-align: center;
-            margin-bottom: 40px;
-            position: relative;
-            z-index: 10;
-        }
-
-        .header h1 {
-            font-size: 40px;
-            color: #1B2B48;
-            font-weight: 700;
-            margin-bottom: 10px;
-        }
-
-        .header p {
-            font-size: 17px;
-            color: #666666;
-            font-weight: 400;
-        }
-
-        /* 메인 컨테이너 */
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            position: relative;
-            z-index: 10;
-        }
-
-        /* 카드 스타일 */
-        .card {
-            background: #ffffff;
-            border-radius: 16px;
-            padding: 32px;
-            margin-bottom: 24px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-            border: 1px solid #E8E4DB;
-        }
-
-        .card h2 {
-            font-size: 26px;
-            color: #1B2B48;
-            margin-bottom: 20px;
-            font-weight: 700;
-        }
-
-        /* 필터 버튼 그룹 */
-        .filter-buttons {
-            display: flex;
-            gap: 12px;
-            margin-bottom: 24px;
-            flex-wrap: wrap;
-        }
-
-        .filter-btn {
-            padding: 12px 24px;
+            background: var(--bg);
+            color: var(--ink);
             font-size: 15px;
-            font-weight: 600;
-            font-family: 'Pretendard', sans-serif;
-            border: 1.5px solid #D5D0C7;
-            border-radius: 10px;
-            background: #FCF9F2;
-            color: #1B2B48;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .filter-btn:hover {
-            background: #EDE8DE;
-            border-color: #1B2B48;
-        }
-
-        .filter-btn.active {
-            background: #1B2B48;
-            color: #ffffff;
-            border-color: #1B2B48;
-        }
-
-        /* 통계 카드 — 전체 통계 박스: 남색 배경 + 흰 글씨 */
-        .stats-row {
-            display: flex;
-            gap: 16px;
-            margin-bottom: 24px;
-            flex-wrap: wrap;
-        }
-
-        .stat-card {
-            background: #1B2B48;
-            border-radius: 12px;
-            padding: 24px;
-            text-align: center;
-            flex: 1;
-            min-width: 160px;
-        }
-
-        /* 점수 숫자 박스: 아이보리 배경 + 검정 글씨 */
-        .stat-card .number {
-            font-size: 36px;
-            font-weight: 700;
-            color: #1A1A1A;
-            background: #FCF9F2;
-            border-radius: 8px;
-            padding: 8px 16px;
-            display: inline-block;
-            margin-bottom: 10px;
-            min-width: 80px;
-        }
-
-        .stat-card .label {
-            font-size: 14px;
-            color: #ffffff;
-            font-weight: 500;
-        }
-
-        /* 학생 글 목록 */
-        .essay-list {
-            max-height: 600px;
-            overflow-y: auto;
-        }
-
-        .essay-item {
-            background: #FCF9F2;
-            border: 1.5px solid #E8E4DB;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 14px;
-            transition: all 0.2s ease;
-            cursor: pointer;
-        }
-
-        .essay-item:hover {
-            border-color: #1B2B48;
-            box-shadow: 0 4px 14px rgba(27, 43, 72, 0.1);
-            transform: translateY(-2px);
-        }
-
-        .essay-item .status-badge {
-            display: inline-block;
-            padding: 4px 12px;
-            background: #E8E4DB;
-            color: #1B2B48;
-            border-radius: 8px;
-            font-size: 12px;
-            font-weight: 600;
-            margin-bottom: 8px;
-        }
-
-        .essay-item .student-info {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-        }
-
-        .essay-item .student-name {
-            font-size: 17px;
-            font-weight: 700;
-            color: #1B2B48;
-        }
-
-        .essay-item .date {
-            font-size: 13px;
-            color: #666666;
-        }
-
-        .essay-item .essay-text {
-            font-size: 15px;
-            color: #1A1A1A;
-            line-height: 1.7;
-            margin-bottom: 12px;
-            padding: 12px;
-            background: #ffffff;
-            border-radius: 8px;
-            border: 1px solid #E8E4DB;
-        }
-
-        .essay-item .scores {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        /* 점수 칩: 아이보리 배경 + 검정 글씨 */
-        .score-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 7px 14px;
-            background: #FCF9F2;
-            border: 1.5px solid #D5D0C7;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        .score-chip .score-label {
-            color: #666666;
-        }
-
-        .score-chip .score-value {
-            font-weight: 700;
-            color: #1A1A1A;
-            font-size: 15px;
-        }
-
-        .essay-item .ai-feedback {
-            margin-top: 12px;
-            padding: 12px;
-            background: #E8F5E9;
-            border-left: 4px solid #4CAF50;
-            border-radius: 8px;
-            font-size: 14px;
-            color: #2E7D32;
             line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
         }
+        button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+        .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-        /* 버튼 스타일 */
-        .btn {
-            padding: 11px 22px;
-            font-size: 15px;
-            font-weight: 600;
-            font-family: 'Pretendard', sans-serif;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.2s ease;
+        /* 상단 바 */
+        .topbar { background: var(--deep); color: #fff; }
+        .topbar-inner { max-width: 1120px; margin: 0 auto; padding: 22px 24px 74px; display: flex; align-items: center; gap: 14px; }
+        .logo { width: 42px; height: 42px; border-radius: 12px; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; }
+        .logo .ico { width: 22px; height: 22px; stroke: #fff; }
+        .topbar h1 { font-size: 20px; font-weight: 800; letter-spacing: -.3px; line-height: 1.3; }
+        .topbar p { font-size: 13px; opacity: .75; }
+        .topbar .spacer { flex: 1; }
+        .btn-ghost { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 10px; background: rgba(255,255,255,.12); color: #fff; font-size: 14px; font-weight: 600; transition: background .15s; }
+        .btn-ghost:hover { background: rgba(255,255,255,.2); }
+
+        .container { max-width: 1120px; margin: -52px auto 0; padding: 0 24px 48px; }
+
+        /* 요약 카드 */
+        .summary { display: grid; grid-template-columns: repeat(3, 1fr) 2fr; gap: 14px; }
+        .tile { background: var(--card); border-radius: var(--radius); padding: 18px 20px; box-shadow: 0 1px 2px rgba(12,88,70,.06), 0 8px 24px rgba(12,88,70,.06); }
+        .tile.filter { text-align: left; border: 2px solid transparent; transition: border-color .15s, transform .15s; }
+        .tile.filter:hover { transform: translateY(-1px); }
+        .tile.filter.active { border-color: var(--deep); }
+        .tile-label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); font-weight: 600; }
+        .tile-num { font-size: 30px; font-weight: 800; letter-spacing: -.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+        .tile-num small { font-size: 14px; font-weight: 600; color: var(--sub); margin-left: 2px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+        .avg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+        .avg { border-radius: 12px; padding: 10px 12px; }
+        .avg b { display: block; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+        .avg span { font-size: 12px; font-weight: 600; }
+        .av-v { background: var(--orange-soft); color: #B5502A; }
+        .av-g { background: var(--peri-soft); color: #4D52B8; }
+        .av-l { background: var(--mint-soft); color: var(--deep); }
+        .av-e { background: var(--sand-soft); color: #8A5F0F; }
+
+        /* 사용량 */
+        .usage { margin-top: 14px; background: var(--card); border-radius: var(--radius); padding: 14px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; box-shadow: 0 1px 2px rgba(12,88,70,.06); }
+        .usage .state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+        .usage .txt { font-size: 14px; color: var(--sub); }
+        .usage .txt b { color: var(--ink); }
+        .meter { flex: 1; min-width: 160px; height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+        .meter i { display: block; height: 100%; border-radius: 999px; background: var(--mint); transition: width .4s; }
+        .s-ok { background: var(--mint-soft); color: var(--deep); }
+        .s-warn { background: var(--sand-soft); color: #8A5F0F; }
+        .s-bad { background: var(--red-soft); color: var(--red); }
+
+        /* 글 목록 */
+        .panel { margin-top: 22px; background: var(--card); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(12,88,70,.06), 0 8px 24px rgba(12,88,70,.05); }
+        .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+        .panel-head h2 { font-size: 17px; font-weight: 800; letter-spacing: -.2px; }
+        .panel-head .count { color: var(--sub); font-weight: 600; font-size: 14px; margin-left: 6px; }
+        .essay { display: grid; grid-template-columns: 1fr auto; gap: 8px 18px; padding: 18px 22px; border-bottom: 1px solid var(--line); cursor: pointer; transition: background .12s; }
+        .essay:last-child { border-bottom: none; }
+        .essay:hover { background: #FAFBFA; }
+        .essay-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--sub); }
+        .essay-meta .book { color: var(--ink); font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+        .essay-meta .book .ico { color: var(--deep); width: 16px; height: 16px; }
+        .essay-text { grid-column: 1 / 2; font-size: 14px; color: #3B4A43; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .essay-side { grid-column: 2; grid-row: 1 / span 3; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+        .pills { display: flex; gap: 6px; }
+        .pill { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 8px; font-variant-numeric: tabular-nums; }
+        .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+        .tag .ico { width: 13px; height: 13px; stroke-width: 2.4; }
+        .t-wait { background: var(--sand-soft); color: #8A5F0F; }
+        .t-done { background: var(--mint-soft); color: var(--deep); }
+        .t-new { background: var(--deep); color: #fff; }
+        .t-privacy { background: var(--orange-soft); color: #B5502A; }
+        .t-inject { background: var(--red-soft); color: var(--red); }
+        .actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; transition: background .15s, opacity .15s; white-space: nowrap; }
+        .btn .ico { width: 15px; height: 15px; }
+        .btn-primary { background: var(--deep); color: #fff; }
+        .btn-primary:hover { background: var(--deep-2); }
+        .btn-soft { background: var(--bg); color: var(--ink); }
+        .btn-soft:hover { background: var(--line); }
+        .btn-danger { background: transparent; color: var(--red); }
+        .btn-danger:hover { background: var(--red-soft); }
+        .btn:disabled { opacity: .5; cursor: default; }
+        .empty { text-align: center; padding: 56px 20px; color: var(--sub); }
+        .empty .ico { width: 40px; height: 40px; margin: 0 auto 10px; display: block; stroke: #B7C4BD; }
+        .empty small { display: block; margin-top: 6px; font-size: 13px; }
+        .skeleton { padding: 18px 22px; border-bottom: 1px solid var(--line); }
+        .skeleton i { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #EEF2F0, #F7F9F8, #EEF2F0); background-size: 200% 100%; animation: sh 1.2s infinite; margin: 8px 0; }
+        @keyframes sh { to { background-position: -200% 0; } }
+
+        /* 검수 창 */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(10, 30, 24, .55); z-index: 1000; padding: 32px 16px; overflow-y: auto; }
+        .modal.active { display: block; }
+        .modal-box { max-width: 980px; margin: 0 auto; background: var(--card); border-radius: 20px; box-shadow: 0 30px 80px rgba(0,0,0,.25); overflow: hidden; animation: up .2s ease; }
+        @keyframes up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+        .modal-head { display: flex; align-items: flex-start; gap: 12px; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+        .modal-head h3 { font-size: 18px; font-weight: 800; }
+        .modal-head .q { font-size: 13px; color: var(--sub); margin-top: 2px; }
+        .modal-head .spacer { flex: 1; }
+        .icon-btn { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--sub); }
+        .icon-btn:hover { background: var(--bg); color: var(--ink); }
+        .modal-body { padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+        .alert { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; font-size: 14px; }
+        .alert .ico { margin-top: 2px; }
+        .alert b { display: block; }
+        .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .box { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+        .box h4 { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--sub); margin-bottom: 8px; letter-spacing: .1px; }
+        .box .content { white-space: pre-wrap; word-break: keep-all; font-size: 14.5px; line-height: 1.75; }
+        .box.ai { background: var(--mint-soft); border-color: transparent; }
+        .box.ai h4 { color: var(--deep); }
+        .box .none { color: var(--sub); font-size: 14px; }
+        .scores-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .fb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .fb { border-radius: 14px; padding: 14px 16px; font-size: 14px; white-space: pre-wrap; word-break: keep-all; }
+        .fb h4 { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; margin-bottom: 6px; }
+        .fb-g { background: var(--mint-soft); } .fb-g h4 { color: var(--deep); }
+        .fb-o { background: var(--orange-soft); } .fb-o h4 { color: #B5502A; }
+        .fb-p { background: var(--peri-soft); } .fb-p h4 { color: #4D52B8; }
+        details.box summary { cursor: pointer; font-size: 13px; font-weight: 800; color: var(--sub); list-style: none; display: flex; align-items: center; gap: 6px; }
+        details.box summary::-webkit-details-marker { display: none; }
+        details.box[open] summary { margin-bottom: 8px; }
+        .field label { display: block; font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+        .field .hint { font-size: 13px; color: var(--sub); margin-bottom: 8px; }
+        .field textarea { width: 100%; min-height: 130px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; font: inherit; font-size: 14.5px; line-height: 1.7; resize: vertical; color: var(--ink); }
+        .field textarea:focus { outline: none; border-color: var(--deep); box-shadow: 0 0 0 3px rgba(12,88,70,.12); }
+        .modal-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 16px 24px; border-top: 1px solid var(--line); background: #FAFBFA; }
+        .modal-foot .when { font-size: 13px; color: var(--sub); }
+
+        /* 비밀번호 창 */
+        .login { position: fixed; inset: 0; background: rgba(10, 30, 24, .55); display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px; }
+        .login form { background: #fff; border-radius: 20px; padding: 28px; width: min(380px, 100%); box-shadow: 0 30px 80px rgba(0,0,0,.25); }
+        .login .logo { background: var(--mint-soft); margin-bottom: 14px; }
+        .login .logo .ico { stroke: var(--deep); }
+        .login h3 { font-size: 18px; font-weight: 800; }
+        .login p { font-size: 14px; color: var(--sub); margin: 4px 0 16px; }
+        .login input { width: 100%; padding: 12px 14px; font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 12px; }
+        .login input:focus { outline: none; border-color: var(--deep); box-shadow: 0 0 0 3px rgba(12,88,70,.12); }
+        .login .row { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+
+        /* 알림 토스트 */
+        .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: all .25s; z-index: 3000; }
+        .toast.show { opacity: 1; transform: translateX(-50%); }
+        .toast.err { background: var(--red); }
+
+        @media (max-width: 900px) {
+            .summary { grid-template-columns: repeat(3, 1fr); }
+            .summary .tile.avgs { grid-column: 1 / -1; }
+            .fb-grid { grid-template-columns: 1fr; }
         }
-
-        .btn-primary {
-            background: #1B2B48;
-            color: white;
-            box-shadow: none;
-        }
-
-        .btn-primary:hover {
-            background: #243859;
-            transform: translateY(-1px);
-        }
-
-        .btn-primary:active {
-            background: #12203A;
-            transform: translateY(0);
-        }
-
-        .refresh-btn {
-            margin-bottom: 20px;
-        }
-
-        /* 로딩 상태 */
-        .loading {
-            text-align: center;
-            padding: 40px;
-            color: #666666;
-            font-size: 17px;
-        }
-
-        /* 빈 상태 */
-        .empty-state {
-            text-align: center;
-            padding: 60px 20px;
-            color: #666666;
-        }
-
-        .empty-state .icon {
-            font-size: 60px;
-            margin-bottom: 16px;
-        }
-
-        .empty-state p {
-            font-size: 17px;
-        }
-
-        /* 모달 스타일 */
-        .modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.45);
-            z-index: 1000;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-        }
-
-        .modal.active {
-            display: flex;
-        }
-
-        .modal-content {
-            background: #FCF9F2;
-            border-radius: 16px;
-            max-width: 1400px;
-            width: 100%;
-            max-height: 95vh;
-            overflow-y: auto;
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
-            position: relative;
-        }
-
-        .modal-header {
-            background: #1B2B48;
-            color: white;
-            padding: 24px 32px;
-            border-radius: 16px 16px 0 0;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .modal-header h3 {
-            font-size: 22px;
-            font-weight: 700;
-        }
-
-        .modal-close {
-            background: rgba(255, 255, 255, 0.15);
-            border: none;
-            color: white;
-            font-size: 22px;
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.2s ease;
-        }
-
-        .modal-close:hover {
-            background: rgba(255, 255, 255, 0.28);
-            transform: rotate(90deg);
-        }
-
-        .modal-body {
-            padding: 32px;
-        }
-
-        .comparison-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 24px;
-            margin-bottom: 24px;
-        }
-
-        .comparison-panel {
-            background: #ffffff;
-            border: 1.5px solid #E8E4DB;
-            border-radius: 12px;
-            padding: 24px;
-        }
-
-        .comparison-panel h4 {
-            font-size: 20px;
-            color: #1B2B48;
-            margin-bottom: 16px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .comparison-panel .content {
-            font-size: 16px;
-            line-height: 2;
-            color: #1A1A1A;
-            white-space: pre-wrap;
-            word-wrap: break-word;
-            padding: 18px;
-            background: #FCF9F2;
-            border-radius: 8px;
-            min-height: 250px;
-            max-height: 400px;
-            overflow-y: auto;
-            border: 1px solid #E8E4DB;
-        }
-
-        .full-width-panel {
-            grid-column: 1 / -1;
-            margin-top: 16px;
-        }
-
-        .full-width-panel .content {
-            min-height: 150px;
-            max-height: 300px;
-        }
-
-        .section-title {
-            font-size: 16px;
-            color: #666666;
-            font-weight: 600;
-            margin-top: 12px;
-            margin-bottom: 8px;
-        }
-
-        .comparison-panel.student .content {
-            border-left: 4px solid #4CAF50;
-        }
-
-        .comparison-panel.ai .content {
-            border-left: 4px solid #2196F3;
-        }
-
-        /* 편집 영역 */
-        .edit-section {
-            margin-top: 24px;
-            padding-top: 24px;
-            border-top: 1.5px solid #E8E4DB;
-        }
-
-        .edit-section h4 {
-            font-size: 18px;
-            color: #1B2B48;
-            margin-bottom: 10px;
-            font-weight: 700;
-        }
-
-        .feedback-editor {
-            width: 100%;
-            min-height: 250px;
-            padding: 18px;
-            font-size: 16px;
-            font-family: 'Pretendard', 'Malgun Gothic', system-ui, sans-serif;
-            border: 1.5px solid #D5D0C7;
-            border-radius: 10px;
-            background: #ffffff;
-            resize: vertical;
-            line-height: 2;
-            color: #1A1A1A;
-        }
-
-        .feedback-editor:focus {
-            outline: none;
-            border-color: #1B2B48;
-            box-shadow: 0 0 0 3px rgba(27, 43, 72, 0.1);
-        }
-
-        .edit-hint {
-            font-size: 13px;
-            color: #666666;
-            margin-top: 8px;
-            margin-bottom: 14px;
-        }
-
-        .modal-footer {
-            padding: 24px 32px;
-            border-top: 1.5px solid #E8E4DB;
-            display: flex;
-            justify-content: flex-end;
-            gap: 12px;
-            background: #FCF9F2;
-            border-radius: 0 0 16px 16px;
-        }
-
-        .btn-secondary {
-            background: #FCF9F2;
-            color: #1B2B48;
-            border: 1.5px solid #D5D0C7;
-        }
-
-        .btn-secondary:hover {
-            background: #EDE8DE;
-            border-color: #1B2B48;
-        }
-
-        /* 반응형 */
-        @media (max-width: 768px) {
-            .header h1 {
-                font-size: 30px;
-            }
-
-            .card {
-                padding: 20px;
-            }
-
-            .stats-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .essay-item .student-info {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 8px;
-            }
+        @media (max-width: 640px) {
+            .topbar-inner { padding: 18px 16px 70px; }
+            .topbar p { display: none; }
+            .container { padding: 0 16px 40px; }
+            .avg-grid, .scores-row { grid-template-columns: repeat(2, 1fr); }
+            .compare { grid-template-columns: 1fr; }
+            .essay { grid-template-columns: 1fr; }
+            .essay-side { grid-column: 1; grid-row: auto; align-items: flex-start; }
+            .actions { justify-content: flex-start; }
+            .modal { padding: 0; }
+            .modal-box { border-radius: 0; min-height: 100vh; }
         }
     </style>
 </head>
 <body>
-    <!-- 헤더 -->
-    <div class="header">
-        <h1>📊 교사 관리자 페이지</h1>
-        <p>학생들의 문해력 논술 코칭 현황을 확인하세요</p>
-    </div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+            <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 21v-5h-5"/></symbol>
+            <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+            <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+            <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+            <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C6 4.5 9 4.5 12 6c3-1.5 6-1.5 8-.5V19c-2-1-5-1-8 .5-3-1.5-6-1.5-8-.5z"/><path d="M12 6v13.5"/></symbol>
+            <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+            <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M12 8v4M12 15.5h.01"/></symbol>
+            <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/></symbol>
+            <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+            <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+            <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></symbol>
+            <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.5 1 .5 1.6V16h6v-.5c0-.6 0-1.2.5-1.6A6 6 0 0 0 12 3z"/></symbol>
+            <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+            <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+            <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></symbol>
+            <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+            <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></symbol>
+            <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5h.01"/></symbol>
+            <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9.5c0-1.2 1.3-2 3-2s3 .8 3 2-1.3 1.8-3 2.2-3 1-3 2.3 1.3 2 3 2 3-.8 3-2M12 6v1.5M12 16.5V18"/></symbol>
+        </defs>
+    </svg>
 
-    <!-- 메인 컨테이너 -->
-    <div class="container">
-        <!-- 통계 카드 -->
-        <div class="card">
-            <h2>📈 전체 통계</h2>
-            
-            <!-- 필터 버튼 (첫 번째 줄) -->
-            <div class="filter-buttons">
-                <button class="filter-btn active" onclick="filterEssays('all')" id="filterAll">
-                    📝 총 제출 글 (<span id="countAll">0</span>)
-                </button>
-                <button class="filter-btn" onclick="filterEssays('ai_drafted')" id="filterDrafted">
-                    🔍 검수 대기 중 (<span id="countDrafted">0</span>)
-                </button>
-                <button class="filter-btn" onclick="filterEssays('completed')" id="filterCompleted">
-                    ✅ 검수 완료 (<span id="countCompleted">0</span>)
-                </button>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="logo"><svg class="ico"><use href="#i-chart"/></svg></div>
+            <div>
+                <h1>교사 관리자</h1>
+                <p>학생 글과 AI 피드백을 검수하고 승인해요</p>
             </div>
+            <div class="spacer"></div>
+            <button class="btn-ghost" onclick="loadEssays()"><svg class="ico"><use href="#i-refresh"/></svg>새로고침</button>
+        </div>
+    </header>
 
-            <!-- 평균 점수 카드 (두 번째 줄) -->
-            <div class="stats-row">
-                <div class="stat-card">
-                    <div class="number" id="avgVocabulary">0</div>
-                    <div class="label">평균 어휘 점수</div>
+    <main class="container">
+        <!-- 요약: 앞의 세 칸은 목록 필터 버튼을 겸해요 -->
+        <section class="summary">
+            <button class="tile filter active" id="filterAll" onclick="filterEssays('all')">
+                <div class="tile-label"><svg class="ico"><use href="#i-doc"/></svg>전체 글</div>
+                <div class="tile-num"><span id="countAll">0</span><small>건</small></div>
+            </button>
+            <button class="tile filter" id="filterDrafted" onclick="filterEssays('ai_drafted')">
+                <div class="tile-label"><span class="dot" style="background:var(--sand)"></span>검수 대기</div>
+                <div class="tile-num"><span id="countDrafted">0</span><small>건</small></div>
+            </button>
+            <button class="tile filter" id="filterCompleted" onclick="filterEssays('completed')">
+                <div class="tile-label"><span class="dot" style="background:var(--mint)"></span>검수 완료</div>
+                <div class="tile-num"><span id="countCompleted">0</span><small>건</small></div>
+            </button>
+            <div class="tile avgs">
+                <div class="tile-label"><svg class="ico"><use href="#i-target"/></svg>평균 점수 <span id="avgScope" style="font-weight:500">· 전체 글 기준 (5점 만점)</span></div>
+                <div class="avg-grid">
+                    <div class="avg av-v"><b id="avgVocabulary">-</b><span>어휘</span></div>
+                    <div class="avg av-g"><b id="avgGrammar">-</b><span>문법</span></div>
+                    <div class="avg av-l"><b id="avgLogic">-</b><span>논리</span></div>
+                    <div class="avg av-e"><b id="avgEmpathy">-</b><span>공감</span></div>
                 </div>
-                <div class="stat-card">
-                    <div class="number" id="avgGrammar">0</div>
-                    <div class="label">평균 문법 점수</div>
+            </div>
+        </section>
+
+        <section class="usage" id="usageBanner">
+            <span class="state s-ok"><svg class="ico"><use href="#i-coin"/></svg>AI 비용</span>
+            <span class="txt">불러오는 중...</span>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2><span id="listTitle">전체 글</span><span class="count" id="listCount"></span></h2>
+            </div>
+            <div id="essayList">
+                <div class="skeleton"><i style="width:30%"></i><i style="width:85%"></i></div>
+                <div class="skeleton"><i style="width:24%"></i><i style="width:70%"></i></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 검수 창 -->
+    <div id="reviewModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+        <div class="modal-box">
+            <div class="modal-head">
+                <div>
+                    <h3 id="reviewTitle">검수하기</h3>
+                    <div class="q" id="reviewQuestion"></div>
                 </div>
-                <div class="stat-card">
-                    <div class="number" id="avgEmpathy">0</div>
-                    <div class="label">평균 공감도 점수</div>
+                <div class="spacer"></div>
+                <button class="icon-btn" onclick="closeReviewModal()" aria-label="닫기"><svg class="ico"><use href="#i-x"/></svg></button>
+            </div>
+            <div class="modal-body"></div>
+            <div class="modal-foot">
+                <span class="when" id="reviewWhen"></span>
+                <div class="actions">
+                    <button class="btn btn-soft" onclick="closeReviewModal()">닫기</button>
+                    <button class="btn btn-primary btn-approve" onclick="approveAndSend()"><svg class="ico"><use href="#i-check"/></svg>최종 승인</button>
                 </div>
             </div>
         </div>
-
-        <div id="usageBanner"></div>
-
-        <!-- 학생 글 목록 -->
-        <div class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <h2 id="listTitle">📝 전체 글 목록</h2>
-                <button class="btn btn-primary refresh-btn" onclick="loadEssays()">🔄 새로고침</button>
-            </div>
-            <div id="essayList" class="essay-list">
-                <div class="loading">데이터를 불러오는 중...</div>
-            </div>
-        </div>
     </div>
 
-    <!-- 검수 모달 -->
-    <div id="reviewModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3>📋 검수하기</h3>
-                <button class="modal-close" onclick="closeReviewModal()">×</button>
-            </div>
-            <div class="modal-body">
-                <!-- 동적으로 채워짐 -->
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" onclick="closeReviewModal()">닫기</button>
-                <button class="btn btn-primary btn-approve" onclick="approveAndSend()">✅ 최종 승인 및 전송</button>
-            </div>
-        </div>
-    </div>
+    <div class="toast" id="toast"></div>
 
     <script>
         // ======================================================
@@ -599,20 +308,38 @@
             ? 'http://127.0.0.1:5000'
             : '';
 
+        const icon = id => `<svg class="ico"><use href="#${id}"/></svg>`;
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text == null ? '' : String(text);
+            return div.innerHTML;
+        }
+
+        let toastTimer = null;
+        function toast(msg, isError) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'toast show' + (isError ? ' err' : '');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { t.className = 'toast' + (isError ? ' err' : ''); }, 2600);
+        }
+
         // ======================================================
         // 관리자 인증: 비밀번호는 이 탭(sessionStorage)에만 잠시 보관됩니다.
         // ======================================================
         function askAdminPassword(message) {
             return new Promise(resolve => {
                 const overlay = document.createElement('div');
-                overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:9999;';
+                overlay.className = 'login';
                 overlay.innerHTML = `
-                    <form style="background:#fff;padding:28px;border-radius:14px;width:min(360px,90vw);box-shadow:0 10px 40px rgba(0,0,0,.3);">
-                        <h3 style="margin:0 0 8px;">🔐 관리자 확인</h3>
-                        <p style="margin:0 0 14px;font-size:14px;color:#666;">${message}</p>
-                        <input type="password" autocomplete="current-password" style="width:100%;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;" />
-                        <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end;">
-                            <button type="button" data-cancel class="btn btn-secondary">취소</button>
+                    <form>
+                        <div class="logo">${icon('i-lock')}</div>
+                        <h3>관리자 확인</h3>
+                        <p>${escapeHtml(message)}</p>
+                        <input type="password" autocomplete="current-password" aria-label="관리자 비밀번호" />
+                        <div class="row">
+                            <button type="button" data-cancel class="btn btn-soft">취소</button>
                             <button type="submit" class="btn btn-primary">확인</button>
                         </div>
                     </form>`;
@@ -661,475 +388,327 @@
             return resp;
         }
 
-        /**
-         * 이번 달 AI 비용 안내 (16,000원 경고 / 20,000원 자동 차단)
-         */
+        // ======================================================
+        // 이번 달 AI 비용
+        // ======================================================
         async function loadUsage() {
             const box = document.getElementById('usageBanner');
-            if (!box) return;
             try {
                 const resp = await adminFetch(`${window.API_BASE}/api/admin/usage`);
-                if (!resp.ok) throw new Error('사용량을 확인하지 못했습니다.');
+                if (!resp.ok) throw new Error('사용량을 확인하지 못했어요.');
                 const u = await resp.json();
                 const won = n => Number(n).toLocaleString('ko-KR') + '원';
-                let bg = '#E8F5E9', color = '#2E7D32', msg = '정상';
-                if (u.blocked) { bg = '#FFEBEE'; color = '#C62828'; msg = '한도 도달: 학생 제출이 자동 차단되었습니다'; }
-                else if (u.warning) { bg = '#FFF3E0'; color = '#E65100'; msg = '경고: 월 경고선을 넘었습니다'; }
-                box.style.cssText = `margin-bottom:16px;padding:12px 16px;border-radius:10px;background:${bg};color:${color};font-weight:600;`;
-                box.textContent = `💸 이번 달 AI 비용 약 ${won(u.month_cost_krw)} (경고 ${won(u.warn_krw)} / 차단 ${won(u.limit_krw)}) · ${u.month_calls}건 · ${msg}`;
+                let cls = 's-ok', label = '정상', bar = 'var(--mint)';
+                if (u.blocked) { cls = 's-bad'; label = '한도 도달 · 학생 제출 차단됨'; bar = 'var(--red)'; }
+                else if (u.warning) { cls = 's-warn'; label = '경고선 넘음'; bar = 'var(--sand)'; }
+                const pct = u.limit_krw > 0 ? Math.min(100, (u.month_cost_krw / u.limit_krw) * 100) : 0;
+                box.innerHTML = `
+                    <span class="state ${cls}">${icon('i-coin')}AI 비용 · ${label}</span>
+                    <span class="txt">이번 달 <b>${won(u.month_cost_krw)}</b> · ${u.month_calls}건</span>
+                    <div class="meter" title="차단선 대비 ${pct.toFixed(0)}%"><i style="width:${pct}%;background:${bar}"></i></div>
+                    <span class="txt">경고 ${won(u.warn_krw)} · 차단 ${won(u.limit_krw)}</span>`;
             } catch (e) {
-                box.style.cssText = 'margin-bottom:16px;padding:12px 16px;border-radius:10px;background:#FFF3E0;color:#E65100;font-weight:600;';
-                box.textContent = '💸 AI 사용량을 확인할 수 없습니다: ' + e.message;
+                box.innerHTML = `<span class="state s-warn">${icon('i-alert')}AI 비용</span><span class="txt">${escapeHtml(e.message)}</span>`;
             }
         }
 
-        /**
-         * 관리자 수동 삭제
-         */
-        async function deleteEssay(processId) {
-            if (!processId) { alert('process_id가 없습니다.'); return; }
-            if (!confirm('이 글과 AI 피드백을 완전히 삭제할까요? 되돌릴 수 없습니다.')) return;
-            try {
-                const response = await adminFetch(`${window.API_BASE}/api/essays/${encodeURIComponent(processId)}`, { method: 'DELETE' });
-                if (!response.ok) {
-                    const errorData = await response.json().catch(() => ({}));
-                    throw new Error(errorData.error || '삭제에 실패했습니다.');
-                }
-                alert('🗑️ 삭제했습니다.');
-                loadEssays();
-            } catch (error) {
-                alert('오류가 발생했습니다: ' + error.message);
-            }
-        }
-
-        // 전역 변수
+        // ======================================================
+        // 글 목록
+        // ======================================================
         let allEssaysData = [];
         let currentFilter = 'all';
 
-        // 페이지 로드 시 자동으로 데이터 불러오기
-        window.addEventListener('DOMContentLoaded', () => {
-            loadEssays();
-        });
+        window.addEventListener('DOMContentLoaded', () => { loadEssays(); });
 
-        /**
-         * 서버에서 schema.json 데이터를 불러와 화면에 표시
-         */
+        const dimsOf = essay => essay.evaluation?.dimensions || {};
+        const scoreOf = (essay, k) => dimsOf(essay)[k]?.value || 0;
+
         async function loadEssays() {
-            const essayListDiv = document.getElementById('essayList');
-            essayListDiv.innerHTML = '<div class="loading">데이터를 불러오는 중...</div>';
+            const list = document.getElementById('essayList');
+            list.innerHTML = '<div class="skeleton"><i style="width:30%"></i><i style="width:85%"></i></div><div class="skeleton"><i style="width:24%"></i><i style="width:70%"></i></div>';
             loadUsage();
-
             try {
                 const response = await adminFetch(`${window.API_BASE}/api/essays`);
                 if (!response.ok) {
-                    throw new Error('데이터를 불러오는데 실패했습니다.');
+                    const err = await response.json().catch(() => ({}));
+                    throw new Error(err.error || '데이터를 불러오지 못했어요.');
                 }
-
                 const data = await response.json();
                 const rawEssays = data.essays || [];
-
-                // 최신순 정렬: submitted_at → created_at 기준 내림차순
                 rawEssays.sort((a, b) => {
                     const dateA = new Date(a.student_essay?.submitted_at || a.metadata?.created_at || 0);
                     const dateB = new Date(b.student_essay?.submitted_at || b.metadata?.created_at || 0);
                     return dateB - dateA;
                 });
                 allEssaysData = rawEssays;
-
-                // 통계 업데이트 (전체 데이터 기준)
                 updateAllStats(allEssaysData);
-
-                // 현재 필터에 맞게 표시
                 filterEssays(currentFilter);
-
             } catch (error) {
-                essayListDiv.innerHTML = `
-                    <div class="empty-state">
-                        <div class="icon">⚠️</div>
-                        <p>오류가 발생했습니다: ${error.message}</p>
-                        <p style="font-size:13px; color:#999; margin-top:8px;">API 주소: ${window.API_BASE}/api/essays</p>
-                        <p style="font-size:13px; color:#999;">콘솔(F12)에서 자세한 오류를 확인하세요.</p>
-                    </div>
-                `;
+                list.innerHTML = `
+                    <div class="empty">${icon('i-alert')}
+                        ${escapeHtml(error.message)}
+                        <small>잠시 뒤 새로고침해 보세요. 계속되면 Supabase 프로젝트가 켜져 있는지 확인해 주세요.</small>
+                    </div>`;
                 console.error('데이터 로드 오류:', error);
-                console.error('요청 URL:', `${window.API_BASE}/api/essays`);
             }
         }
 
-        /**
-         * 필터에 따라 글 목록 표시
-         */
+        const FILTER_TITLES = { all: '전체 글', ai_drafted: '검수 대기', completed: '검수 완료' };
+        const FILTER_IDS = { all: 'filterAll', ai_drafted: 'filterDrafted', completed: 'filterCompleted' };
+
         function filterEssays(status) {
             currentFilter = status;
-            
-            // 필터 버튼 활성화 상태 업데이트
-            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
-            if (status === 'all') {
-                document.getElementById('filterAll').classList.add('active');
-                document.getElementById('listTitle').textContent = '📝 전체 글 목록';
-            } else if (status === 'ai_drafted') {
-                document.getElementById('filterDrafted').classList.add('active');
-                document.getElementById('listTitle').textContent = '🔍 검수 대기 목록';
-            } else if (status === 'completed') {
-                document.getElementById('filterCompleted').classList.add('active');
-                document.getElementById('listTitle').textContent = '✅ 검수 완료 목록';
-            }
+            document.querySelectorAll('.tile.filter').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(FILTER_IDS[status]).classList.add('active');
+            document.getElementById('listTitle').textContent = FILTER_TITLES[status];
+            document.getElementById('avgScope').textContent = `· ${FILTER_TITLES[status]} 기준 (5점 만점)`;
 
-            // 필터링
-            let filteredEssays = allEssaysData;
-            if (status !== 'all') {
-                filteredEssays = allEssaysData.filter(essay => {
-                    const essayStatus = essay.process?.status || '';
-                    return essayStatus === status;
-                });
-            }
+            const filtered = status === 'all' ? allEssaysData
+                : allEssaysData.filter(e => (e.process?.status || '') === status);
+            updateStats(filtered);
+            document.getElementById('listCount').textContent = `${filtered.length}건`;
+            window.essaysData = filtered;
 
-            // 통계 업데이트 (필터링된 데이터 기준)
-            updateStats(filteredEssays);
-
-            // 글 목록 표시
-            const essayListDiv = document.getElementById('essayList');
-            if (filteredEssays.length === 0) {
-                essayListDiv.innerHTML = `
-                    <div class="empty-state">
-                        <div class="icon">📭</div>
-                        <p>표시할 글이 없습니다.</p>
-                    </div>
-                `;
-            } else {
-                // 전역 변수로 저장 (모달에서 사용)
-                window.essaysData = filteredEssays;
-                
-                essayListDiv.innerHTML = filteredEssays.map((essay, index) => {
-                    const studentAnswer = essay.student_essay?.student_answer || '내용 없음';
-                    const scores = essay.evaluation?.dimensions || {};
-                    const status = essay.process?.status || '';
-                    const submittedAt = essay.student_essay?.submitted_at || essay.metadata?.created_at || '';
-                    const dateStr = submittedAt ? new Date(submittedAt).toLocaleString('ko-KR') : '날짜 없음';
-                    
-                    let statusBadge = '';
-                    if (status === 'ai_drafted') {
-                        statusBadge = '<div class="status-badge">🔍 검수 대기</div>';
-                    } else if (status === 'completed') {
-                        statusBadge = '<div class="status-badge" style="background: #E8F5E9; color: #2E7D32;">✅ 검수 완료</div>';
-                    }
-                    // 첫 번째(가장 최신) 항목에 NEW 뱃지 표시
-                    const newBadge = index === 0 ? '<span style="display:inline-block; margin-left:8px; padding:2px 8px; background:#FFD369; color:#3B2E00; border-radius:6px; font-size:11px; font-weight:700; vertical-align:middle;">NEW</span>' : '';
-
-                        const studentReportSent = essay.report_status?.student_sent || false;
-                        const parentReportSent = essay.report_status?.parent_sent || false;
-                        
-                        return `
-                            <div class="essay-item" data-essay-index="${index}">
-                                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
-                                    <div style="flex: 1; cursor: pointer;" onclick="openReviewModal(${index})">
-                                        ${statusBadge}
-                                        <div class="student-info">
-                                            <div class="student-name">학생 글 #${index + 1}${newBadge}${essay.lesson_context?.book?.title ? ` <span style="font-size:13px; color:#5D4037; font-weight:600;">📖 ${escapeHtml(essay.lesson_context.book.title)}</span>` : ''}</div>
-                                            <div class="date">${dateStr}</div>
-                                        </div>
-                                    </div>
-                                    ${status === 'completed' ? `
-                                    <div style="display: flex; gap: 8px; flex-direction: column;">
-                                        <button class="btn btn-primary" style="padding: 8px 16px; font-size: 14px;" 
-                                                onclick="event.stopPropagation(); sendReport('${essay.process?.process_id || ''}', 'student')"
-                                                ${studentReportSent ? 'disabled style="opacity: 0.6;"' : ''}>
-                                            ${studentReportSent ? '✅ 학생 리포트 발송됨' : '📧 학생 리포트 발송'}
-                                        </button>
-                                        <button class="btn btn-primary" style="padding: 8px 16px; font-size: 14px;" 
-                                                onclick="event.stopPropagation(); sendReport('${essay.process?.process_id || ''}', 'parent')"
-                                                ${parentReportSent ? 'disabled style="opacity: 0.6;"' : ''}>
-                                            ${parentReportSent ? '✅ 학부모 리포트 발송됨' : '📧 학부모 리포트 발송'}
-                                        </button>
-                                    </div>
-                                    ` : ''}
-                                </div>
-                                <div style="text-align: right; margin-bottom: 8px;">
-                                    <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px; color: #C62828;"
-                                            onclick="event.stopPropagation(); deleteEssay('${essay.process?.process_id || ''}')">🗑️ 삭제</button>
-                                </div>
-                                <div style="cursor: pointer;" onclick="openReviewModal(${index})">
-                                    <div class="essay-text">${escapeHtml(studentAnswer.substring(0, 150))}${studentAnswer.length > 150 ? '...' : ''}</div>
-                                    <div class="scores">
-                                        <div class="score-chip">
-                                            <span class="score-label">어휘</span>
-                                            <span class="score-value">${scores.vocabulary?.value || 0}/5</span>
-                                        </div>
-                                        <div class="score-chip">
-                                            <span class="score-label">문법</span>
-                                            <span class="score-value">${scores.grammar?.value || 0}/5</span>
-                                        </div>
-                                        <div class="score-chip">
-                                            <span class="score-label">논리</span>
-                                            <span class="score-value">${scores.logic?.value || 0}/5</span>
-                                        </div>
-                                        <div class="score-chip">
-                                            <span class="score-label">공감도</span>
-                                            <span class="score-value">${scores.empathy?.value || 0}/5</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        `;
-                }).join('');
-            }
-        }
-
-        /**
-         * 전체 통계 업데이트 (필터 버튼 카운트)
-         */
-        function updateAllStats(essays) {
-            const total = essays.length;
-            const drafted = essays.filter(e => (e.process?.status || '') === 'ai_drafted').length;
-            const completed = essays.filter(e => (e.process?.status || '') === 'completed').length;
-
-            document.getElementById('countAll').textContent = total;
-            document.getElementById('countDrafted').textContent = drafted;
-            document.getElementById('countCompleted').textContent = completed;
-        }
-
-        /**
-         * 필터링된 데이터 기준 통계 업데이트 (평균 점수)
-         */
-        function updateStats(essays) {
-            if (essays.length === 0) {
-                document.getElementById('avgVocabulary').textContent = '0';
-                document.getElementById('avgGrammar').textContent = '0';
-                document.getElementById('avgEmpathy').textContent = '0';
+            const list = document.getElementById('essayList');
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="empty">${icon('i-inbox')}표시할 글이 없어요.</div>`;
                 return;
             }
-
-            // 평균 점수 계산
-            const avgVocabulary = essays.reduce((sum, e) => {
-                return sum + (e.evaluation?.dimensions?.vocabulary?.value || 0);
-            }, 0) / essays.length;
-
-            const avgGrammar = essays.reduce((sum, e) => {
-                return sum + (e.evaluation?.dimensions?.grammar?.value || 0);
-            }, 0) / essays.length;
-
-            const avgEmpathy = essays.reduce((sum, e) => {
-                return sum + (e.evaluation?.dimensions?.empathy?.value || 0);
-            }, 0) / essays.length;
-
-            document.getElementById('avgVocabulary').textContent = avgVocabulary.toFixed(1);
-            document.getElementById('avgGrammar').textContent = avgGrammar.toFixed(1);
-            document.getElementById('avgEmpathy').textContent = avgEmpathy.toFixed(1);
+            const newestId = allEssaysData[0]?.process?.process_id;
+            list.innerHTML = filtered.map((essay, index) => renderEssayRow(essay, index, newestId)).join('');
         }
 
-        /**
-         * HTML 이스케이프 (XSS 방지)
-         */
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+        function renderEssayRow(essay, index, newestId) {
+            const answer = essay.student_essay?.student_answer || '내용 없음';
+            const status = essay.process?.status || '';
+            const pid = essay.process?.process_id || '';
+            const submittedAt = essay.student_essay?.submitted_at || essay.metadata?.created_at || '';
+            const dateStr = submittedAt ? new Date(submittedAt).toLocaleString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '날짜 없음';
+            const book = essay.lesson_context?.book?.title;
+            const af = essay.ai_feedback || {};
+            const sent = essay.report_status || {};
+
+            const tags = [];
+            tags.push(status === 'completed'
+                ? `<span class="tag t-done">${icon('i-check')}검수 완료</span>`
+                : `<span class="tag t-wait">${icon('i-clock')}검수 대기</span>`);
+            if (pid && pid === newestId) tags.push('<span class="tag t-new">NEW</span>');
+            if (af.privacy_flag) tags.push(`<span class="tag t-privacy">${icon('i-lock')}개인정보</span>`);
+            if (af.injection_flag) tags.push(`<span class="tag t-inject">${icon('i-shield')}AI 지시 문장</span>`);
+
+            const pill = (k, label, cls) => `<span class="pill ${cls}">${label} ${scoreOf(essay, k)}</span>`;
+            const reportBtns = status === 'completed' ? `
+                <button class="btn btn-soft" onclick="event.stopPropagation(); sendReport('${pid}', 'student')" ${sent.student_sent ? 'disabled' : ''}>
+                    ${icon(sent.student_sent ? 'i-check' : 'i-send')}${sent.student_sent ? '학생 리포트 보냄' : '학생 리포트'}
+                </button>
+                <button class="btn btn-soft" onclick="event.stopPropagation(); sendReport('${pid}', 'parent')" ${sent.parent_sent ? 'disabled' : ''}>
+                    ${icon(sent.parent_sent ? 'i-check' : 'i-send')}${sent.parent_sent ? '학부모 리포트 보냄' : '학부모 리포트'}
+                </button>` : '';
+
+            return `
+                <div class="essay" onclick="openReviewModal(${index})" tabindex="0" onkeydown="if(event.key==='Enter')openReviewModal(${index})">
+                    <div class="essay-meta">
+                        <span class="book">${icon('i-book')}${escapeHtml(book || '책 정보 없음')}</span>
+                        ${tags.join('')}
+                        <span>${dateStr}</span>
+                    </div>
+                    <div class="essay-text">${escapeHtml(answer)}</div>
+                    <div class="pills">
+                        ${pill('vocabulary', '어휘', 'av-v')}${pill('grammar', '문법', 'av-g')}${pill('logic', '논리', 'av-l')}${pill('empathy', '공감', 'av-e')}
+                    </div>
+                    <div class="essay-side">
+                        <div class="actions">
+                            ${reportBtns}
+                            <button class="btn btn-primary" onclick="event.stopPropagation(); openReviewModal(${index})">${icon('i-pen')}${status === 'completed' ? '다시 보기' : '검수하기'}</button>
+                            <button class="btn btn-danger" onclick="event.stopPropagation(); deleteEssay('${pid}')" aria-label="삭제">${icon('i-trash')}</button>
+                        </div>
+                    </div>
+                </div>`;
         }
 
-        // 현재 검수 중인 essay 인덱스 저장
+        function updateAllStats(essays) {
+            document.getElementById('countAll').textContent = essays.length;
+            document.getElementById('countDrafted').textContent = essays.filter(e => (e.process?.status || '') === 'ai_drafted').length;
+            document.getElementById('countCompleted').textContent = essays.filter(e => (e.process?.status || '') === 'completed').length;
+        }
+
+        function updateStats(essays) {
+            const ids = { vocabulary: 'avgVocabulary', grammar: 'avgGrammar', logic: 'avgLogic', empathy: 'avgEmpathy' };
+            Object.entries(ids).forEach(([k, id]) => {
+                const el = document.getElementById(id);
+                if (!essays.length) { el.textContent = '-'; return; }
+                el.textContent = (essays.reduce((s, e) => s + scoreOf(e, k), 0) / essays.length).toFixed(1);
+            });
+        }
+
+        // ======================================================
+        // 삭제
+        // ======================================================
+        async function deleteEssay(processId) {
+            if (!processId) { toast('글 번호가 없어 삭제할 수 없어요.', true); return; }
+            if (!confirm('이 글과 AI 피드백을 완전히 삭제할까요? 되돌릴 수 없어요.')) return;
+            try {
+                const response = await adminFetch(`${window.API_BASE}/api/essays/${encodeURIComponent(processId)}`, { method: 'DELETE' });
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error || '삭제에 실패했어요.');
+                }
+                toast('삭제했어요.');
+                loadEssays();
+            } catch (error) {
+                toast('오류: ' + error.message, true);
+            }
+        }
+
+        // ======================================================
+        // 검수 창
+        // ======================================================
         let currentReviewIndex = null;
 
-        /**
-         * 검수 모달 열기
-         */
-        function openReviewModal(index) {
-            if (!window.essaysData || !window.essaysData[index]) {
-                alert('데이터를 불러올 수 없습니다.');
-                return;
-            }
+        function revisedBlock(af) {
+            if (af.revised_text) return `<div class="content">${escapeHtml(af.revised_text)}</div>`;
+            const why = af.privacy_flag
+                ? '이 글은 개인정보가 감지되어, 예전 방식에서는 수정본을 저장하지 않았어요. 앞으로 제출되는 글부터는 수정본이 보여요.'
+                : 'AI가 이 글의 수정본을 만들지 않았어요.';
+            return `<div class="none">${why}</div>`;
+        }
 
+        function openReviewModal(index) {
+            if (!window.essaysData || !window.essaysData[index]) { toast('데이터를 불러올 수 없어요.', true); return; }
             currentReviewIndex = index;
             const essay = window.essaysData[index];
-            const studentAnswer = essay.student_essay?.student_answer || '내용 없음';
-            const aiFeedback = essay.ai_feedback?.ai_draft_feedback || '피드백 없음';
-            const achievementExplanation = essay.ai_feedback?.achievement_explanation || '성취기준 설명 없음';
-            const revisedText = essay.ai_feedback?.revised_text || '수정본 없음';
+            const af = essay.ai_feedback || {};
+            const sec = af.feedback_sections || {};
+            const answer = essay.student_essay?.student_answer || '내용 없음';
+            const aiFeedback = af.ai_draft_feedback || '';
+            const finalFeedback = essay.teacher_correction?.teacher_final_feedback || af.final_feedback || aiFeedback;
+            const explanation = af.achievement_explanation || '';
             const processId = essay.process?.process_id || '';
             const submittedAt = essay.student_essay?.submitted_at || essay.metadata?.created_at || '';
             const dateStr = submittedAt ? new Date(submittedAt).toLocaleString('ko-KR') : '날짜 없음';
+            const book = essay.lesson_context?.book?.title;
+            const isDone = (essay.process?.status || '') === 'completed';
+
+            document.getElementById('reviewTitle').textContent = book ? `${book} · 검수하기` : '검수하기';
+            document.getElementById('reviewQuestion').textContent = essay.student_essay?.prompt ? `질문: ${essay.student_essay.prompt}` : '';
+            document.getElementById('reviewWhen').textContent = `제출 ${dateStr}${isDone ? ' · 검수 완료됨' : ''}`;
+
+            const alerts = [];
+            if (af.injection_flag) alerts.push(`<div class="alert" style="background:var(--red-soft);color:var(--red)">${icon('i-shield')}<div><b>AI에게 지시하는 문장이 들어 있어요</b>"지시를 무시해", "점수를 5점으로" 같은 문장이에요. 점수와 피드백이 그대로 따랐는지 한 번 더 확인해 주세요.</div></div>`);
+            if (af.privacy_flag) alerts.push(`<div class="alert" style="background:var(--orange-soft);color:#B5502A">${icon('i-lock')}<div><b>개인정보가 보여요</b>이름이나 학교 같은 정보가 들어 있어요. 학생 화면에는 수정본을 보여 주지 않았어요.</div></div>`);
+
+            const hasSec = sec.praise || sec.improve || sec.question;
+            const feedbackHtml = hasSec ? `
+                <div class="fb-grid">
+                    ${sec.praise ? `<div class="fb fb-g"><h4>${icon('i-star')}잘한 점</h4>${escapeHtml(sec.praise)}</div>` : ''}
+                    ${sec.improve ? `<div class="fb fb-o"><h4>${icon('i-pen')}고쳐 보면 좋은 점</h4>${escapeHtml(sec.improve)}</div>` : ''}
+                    ${sec.question ? `<div class="fb fb-p"><h4>${icon('i-bulb')}생각을 넓히는 질문</h4>${escapeHtml(sec.question)}</div>` : ''}
+                </div>`
+                : (aiFeedback ? `<div class="box"><h4>${icon('i-sparkle')}AI 피드백</h4><div class="content">${escapeHtml(aiFeedback)}</div></div>` : '');
+
+            const scoreBox = (k, label, cls) => `<div class="avg ${cls}"><b>${scoreOf(essay, k)}<small style="font-size:13px;font-weight:600">/5</small></b><span>${label}</span></div>`;
 
             const modal = document.getElementById('reviewModal');
-            const modalBody = modal.querySelector('.modal-body');
-            
-            modalBody.innerHTML = `
-                <div class="comparison-grid">
-                    <div class="comparison-panel student">
-                        <h4>👤 학생의 원문</h4>
-                        <div class="content">${escapeHtml(studentAnswer)}</div>
-                    </div>
-                    <div class="comparison-panel ai">
-                        <h4>✨ AI 추천 수정본</h4>
-                        <div class="content">${escapeHtml(revisedText)}</div>
-                    </div>
+            modal.querySelector('.modal-body').innerHTML = `
+                ${alerts.join('')}
+                <div class="compare">
+                    <div class="box"><h4>${icon('i-user')}학생 원문</h4><div class="content">${escapeHtml(answer)}</div></div>
+                    <div class="box ai"><h4>${icon('i-sparkle')}AI 추천 수정본</h4>${revisedBlock(af)}</div>
                 </div>
-                <div class="comparison-panel full-width-panel">
-                    <h4>📋 AI가 제안한 피드백 (3단 구성)</h4>
-                    <div class="content">${escapeHtml(aiFeedback)}</div>
+                <div class="scores-row">
+                    ${scoreBox('vocabulary', '어휘', 'av-v')}${scoreBox('grammar', '문법', 'av-g')}${scoreBox('logic', '논리', 'av-l')}${scoreBox('empathy', '공감', 'av-e')}
                 </div>
-                <div class="comparison-panel full-width-panel">
-                    <h4>📚 성취기준 기반 평가 근거</h4>
-                    <div class="content">${escapeHtml(achievementExplanation)}</div>
+                ${feedbackHtml}
+                ${explanation ? `<details class="box"><summary>${icon('i-book')}성취기준 기반 평가 근거 (교사용)</summary><div class="content">${escapeHtml(explanation)}</div></details>` : ''}
+                <div class="field">
+                    <label for="feedbackEditor">학생에게 보낼 글 첨삭 피드백</label>
+                    <div class="hint">AI 피드백을 바탕으로 필요한 곳을 고친 뒤 승인해 주세요.</div>
+                    <textarea id="feedbackEditor" placeholder="글 첨삭 피드백을 입력하세요...">${escapeHtml(finalFeedback)}</textarea>
                 </div>
-                <div style="text-align: center; color: #8D6E63; font-size: 14px; margin-top: 16px; margin-bottom: 16px;">
-                    제출일: ${dateStr}
-                </div>
-                <div class="edit-section">
-                    <h4>✏️ 글 첨삭 피드백</h4>
-                    <p class="edit-hint">AI가 제안한 피드백을 검토하고 필요시 수정한 후, 최종 승인 버튼을 눌러주세요.</p>
-                    <textarea id="feedbackEditor" class="feedback-editor" placeholder="글 첨삭 피드백을 입력하세요...">${escapeHtml(aiFeedback)}</textarea>
-                </div>
-                <div class="edit-section">
-                    <h4>💬 수업 참여 피드백</h4>
-                    <p class="edit-hint">학생의 수업 참여도와 태도에 대한 피드백을 작성해주세요.</p>
-                    <textarea id="lessonFeedbackEditor" class="feedback-editor" placeholder="수업 참여 피드백을 입력하세요...">${escapeHtml(essay.lesson_feedback || '')}</textarea>
-                </div>
-            `;
+                <div class="field">
+                    <label for="lessonFeedbackEditor">수업 참여 피드백</label>
+                    <div class="hint">수업 참여도와 태도에 대한 한마디를 적어 주세요. (선택)</div>
+                    <textarea id="lessonFeedbackEditor" style="min-height:90px" placeholder="수업 참여 피드백을 입력하세요...">${escapeHtml(essay.lesson_feedback || '')}</textarea>
+                </div>`;
 
-            // process_id를 모달에 저장 (나중에 업데이트 시 사용)
             modal.setAttribute('data-process-id', processId);
             modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            modal.scrollTop = 0;
         }
 
-        /**
-         * 검수 모달 닫기
-         */
         function closeReviewModal() {
-            const modal = document.getElementById('reviewModal');
-            modal.classList.remove('active');
+            document.getElementById('reviewModal').classList.remove('active');
+            document.body.style.overflow = '';
             currentReviewIndex = null;
         }
 
-        /**
-         * 최종 승인 및 전송
-         */
         async function approveAndSend() {
-            if (currentReviewIndex === null) {
-                alert('검수할 항목이 선택되지 않았습니다.');
-                return;
-            }
-
+            if (currentReviewIndex === null) { toast('검수할 글이 선택되지 않았어요.', true); return; }
             const modal = document.getElementById('reviewModal');
-            const feedbackEditor = document.getElementById('feedbackEditor');
             const processId = modal.getAttribute('data-process-id');
+            const finalFeedback = document.getElementById('feedbackEditor').value.trim();
+            const lessonFeedback = (document.getElementById('lessonFeedbackEditor')?.value || '').trim();
+            if (!finalFeedback) { toast('글 첨삭 피드백을 입력해 주세요.', true); return; }
+            if (!confirm('이 피드백으로 최종 승인할까요? 승인하면 "검수 완료"로 바뀌어요.')) return;
 
-            if (!feedbackEditor) {
-                alert('피드백 편집창을 찾을 수 없습니다.');
-                return;
-            }
-
-            const lessonFeedbackEditor = document.getElementById('lessonFeedbackEditor');
-            const finalFeedback = feedbackEditor.value.trim();
-            const lessonFeedback = lessonFeedbackEditor ? lessonFeedbackEditor.value.trim() : '';
-
-            if (!finalFeedback) {
-                alert('글 첨삭 피드백을 입력해주세요.');
-                return;
-            }
-
-            // 확인 대화상자
-            if (!confirm('최종 승인하시겠습니까? 승인 후 상태가 "completed"로 변경됩니다.')) {
-                return;
-            }
-
-            // 버튼 비활성화 및 로딩 표시
             const approveBtn = document.querySelector('.btn-approve');
-            const originalText = approveBtn.textContent;
+            const originalHtml = approveBtn.innerHTML;
             approveBtn.disabled = true;
             approveBtn.textContent = '처리 중...';
-
             try {
                 const response = await adminFetch(`${window.API_BASE}/api/essays/approve`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        process_id: processId,
-                        final_feedback: finalFeedback,
-                        lesson_feedback: lessonFeedback
-                    })
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ process_id: processId, final_feedback: finalFeedback, lesson_feedback: lessonFeedback })
                 });
-
                 if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.error || '승인 처리에 실패했습니다.');
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error || '승인 처리에 실패했어요.');
                 }
-
-                const result = await response.json();
-                alert('✅ 승인 완료! 피드백이 저장되었습니다.');
-                
-                // 모달 닫기 및 목록 새로고침
+                toast('승인했어요. 피드백이 저장됐어요.');
                 closeReviewModal();
                 loadEssays();
             } catch (error) {
-                alert('오류가 발생했습니다: ' + error.message);
+                toast('오류: ' + error.message, true);
                 console.error('승인 오류:', error);
             } finally {
                 approveBtn.disabled = false;
-                approveBtn.textContent = originalText;
+                approveBtn.innerHTML = originalHtml;
             }
         }
 
-        /**
-         * 리포트 발송
-         */
+        // ======================================================
+        // 리포트 발송
+        // ======================================================
         async function sendReport(processId, reportType) {
-            if (!processId) {
-                alert('process_id가 없습니다.');
-                return;
-            }
-
-            const reportTypeName = reportType === 'student' ? '학생' : '학부모';
-            if (!confirm(`${reportTypeName} 리포트를 발송하시겠습니까?`)) {
-                return;
-            }
-
+            if (!processId) { toast('글 번호가 없어요.', true); return; }
+            const name = reportType === 'student' ? '학생' : '학부모';
+            if (!confirm(`${name} 리포트를 발송할까요?`)) return;
             try {
                 const response = await adminFetch(`${window.API_BASE}/api/essays/send-report`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        process_id: processId,
-                        report_type: reportType
-                    })
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ process_id: processId, report_type: reportType })
                 });
-
                 if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.error || '리포트 발송에 실패했습니다.');
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error || '리포트 발송에 실패했어요.');
                 }
-
-                const result = await response.json();
-                alert(`✅ ${reportTypeName} 리포트가 발송되었습니다!`);
+                toast(`${name} 리포트를 발송했어요.`);
                 loadEssays();
-
             } catch (error) {
-                alert('오류가 발생했습니다: ' + error.message);
+                toast('오류: ' + error.message, true);
                 console.error('리포트 발송 오류:', error);
             }
         }
 
-        // 모달 배경 클릭 시 닫기
+        // 배경 클릭 / ESC 로 닫기
         document.addEventListener('DOMContentLoaded', () => {
             const modal = document.getElementById('reviewModal');
-            if (modal) {
-                modal.addEventListener('click', (e) => {
-                    if (e.target === modal) {
-                        closeReviewModal();
-                    }
-                });
-            }
-
-            // ESC 키로 모달 닫기
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    closeReviewModal();
-                }
-            });
+            modal.addEventListener('click', e => { if (e.target === modal) closeReviewModal(); });
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReviewModal(); });
         });
     </script>
 </body>
 </html>
-
