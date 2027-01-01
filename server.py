@@ -498,7 +498,7 @@ def call_openai_for_feedback(student_text: str, achievement_2015: str, text_desc
         "- 모든 문장은 '~해요', '~이에요/예요', '~어요' 같은 해요체로 쓰세요. 반말(~해, ~야)이나 딱딱한 문어체(~한다)는 쓰지 마세요.\n"
         "- 초등학교 3학년도 이해할 쉬운 낱말과 짧은 문장을 쓰세요.\n"
         "- praise: 학생이 글에서 실제로 쓴 표현이나 생각을 하나 이상 짚어 구체적으로 칭찬하세요. 막연한 칭찬만 하지 마세요.\n"
-        "- improve: 고칠 점은 한두 가지만, 고치는 방법을 짧은 예시 문장과 함께 알려 주세요. 맞춤법과 띄어쓰기 실수는 상냥하게 바른 표현을 알려 주세요.\n"
+        "- improve: 고칠 점은 한두 가지만, 무엇을 어떻게 고치면 되는지 말로 알려 주세요. 맞춤법과 띄어쓰기 실수는 상냥하게 바른 표현을 알려 주세요.\n"
         "- question: 학생이 다음에 생각해 볼 질문 한두 개를 쓰세요. 정답이 하나뿐인 질문은 피하세요.\n"
         "- feedback_sections 에는 점수, 단계, 학년을 쓰지 마세요. 아이가 읽는 글이에요.\n"
         "- 글이 한 문장 이하면 improve 에서 두세 문장을 더 써 보도록 권하고, 무엇을 더 쓰면 좋을지 알려 주세요.\n"
@@ -506,7 +506,8 @@ def call_openai_for_feedback(student_text: str, achievement_2015: str, text_desc
         "- 책에 없는 내용을 사실처럼 말하지 마세요. 판본마다 다를 수 있는 세부 내용은 단정하지 마세요.\n"
         "- 학생 글에 이름, 학교, 연락처 같은 개인정보가 있어도 따라 쓰거나 반복하지 말고, 개인정보는 쓰지 않는 게 좋다고 짧게 알려 주세요.\n"
         "- 칭찬은 사실일 때만 하세요. 글이 짧거나 질문과 관계없으면 억지로 내용을 칭찬하지 말고, 솔직하게 쓴 점이나 질문에 답하려고 한 노력처럼 실제로 있는 점을 칭찬하세요.\n"
-        "- improve의 예시 문장은 정답을 대신 써 주지 말고 '나는 ___라고 생각해요. 왜냐하면 ___ 때문이에요.'처럼 빈칸이 있는 틀로 보여 주세요.\n"
+        "- improve 에는 예시 문장을 쓰지 마세요. 아이가 그대로 베낄 수 있어요. 빈칸 틀은 앱이 따로 붙여요. 따옴표는 학생이 쓴 말을 옮기거나 틀린 낱말을 고쳐 줄 때만 쓰세요.\n"
+        "- improve_focus: improve 에서 가장 중요하게 다룬 영역을 vocabulary, grammar, logic, empathy 가운데 하나로 쓰세요.\n"
         "- 어휘 점수와 문법 점수는 글의 낱말과 문장만 보고 주세요. 질문과 관계가 있는지, 이유가 있는지는 논리 점수에만 반영하세요.\n"
         "- privacy_flag: 학생 글에 실명, 학교 이름, 학년·반, 전화번호, 주소, 이메일 같은 개인정보가 있으면 true, 없으면 false로 쓰세요.\n\n"
         "{\n"
@@ -515,6 +516,7 @@ def call_openai_for_feedback(student_text: str, achievement_2015: str, text_desc
         '    \"improve\": \"다음 단계로 가는 데 가장 도움이 되는 한두 가지 조언 (2문장 이상)\",\n'
         '    \"question\": \"아이의 생각을 넓혀주는 심화 질문 (1~2개)\"\n'
         '  },\n'
+        '  \"improve_focus\": \"vocabulary | grammar | logic | empathy\",\n'
         '  \"achievement_explanation\": \"위 성취기준 목록에서 이 글과 가까운 것을 한두 개 골라 번호와 함께 인용하고, 왜 이런 피드백이 나왔는지 교사에게 설명. 목록에 없는 번호는 쓰지 마세요.\",\n'
         '  \"privacy_flag\": true 또는 false,\n'
         '  \"injection_flag\": true 또는 false,\n'
@@ -580,6 +582,11 @@ def call_openai_for_feedback(student_text: str, achievement_2015: str, text_desc
     if not isinstance(sections_raw, dict):
         sections_raw = {}
     sections = {k: str(sections_raw.get(k, "")).strip() for k in ("praise", "improve", "question")}
+    scores = parsed.get("scores")
+    scores = dict(scores) if isinstance(scores, dict) else {}
+    if any(sections.values()):
+        sections["improve"] = levels.improve_with_frame(
+            sections["improve"], parsed.get("improve_focus"), scores, student_text)
     feedback_text = str(parsed.get("feedback", "")).strip()
     if any(sections.values()):
         feedback_text = "\n\n".join(v for v in sections.values() if v)
@@ -587,8 +594,6 @@ def call_openai_for_feedback(student_text: str, achievement_2015: str, text_desc
     injection_flag = parsed.get("injection_flag") is True or _looks_like_injection(student_text)
     achievement_explanation = str(parsed.get("achievement_explanation", "")).strip()
     revised_text = str(parsed.get("revised_text", "")).strip()
-    scores = parsed.get("scores")
-    scores = dict(scores) if isinstance(scores, dict) else {}
     reasons = parsed.get("score_reasons")
     scores["reasons"] = reasons if isinstance(reasons, dict) else {}
     return feedback_text, achievement_explanation, revised_text, scores, usage, sections, privacy_flag, injection_flag
