@@ -228,6 +228,81 @@
         .notice .ntext { display: block; font-size: 14px; font-weight: 700; line-height: 1.4; margin-top: 1px; word-break: keep-all; }
 
         .skip { display: block; width: 100%; text-align: center; margin-top: 12px; font-size: 13px; color: var(--sub); text-decoration: underline; padding: 6px; }
+
+        /* ---------- 태블릿·PC 화면 (너비 760px 이상). 휴대폰 화면은 위의 모습 그대로입니다 ---------- */
+        @media (min-width: 760px) {
+            body { padding: 24px; }
+            #app { max-width: 1080px; }
+            .view, .view.no-tab { padding-bottom: 36px; }
+            .top { padding: 28px 36px 0; }
+            .top .t { font-size: 22px; }
+            .back { width: 44px; height: 44px; }
+            .steps { margin: 18px 36px 0; }
+            .body { padding: 24px 36px 0; }
+
+            /* 메뉴는 아래가 아니라 위에 */
+            #tabbar { order: -1; position: static; margin: 0; height: 68px; flex: none; padding: 0 28px; justify-content: flex-end; gap: 6px; border-top: none; }
+            #tabbar::before { content: "AI 문해력 논술 코칭"; margin-right: auto; padding-left: 8px; font-size: 18px; font-weight: 800; letter-spacing: -.3px; color: var(--deep); }
+            .tab { flex-direction: row; gap: 7px; font-size: 15px; font-weight: 700; color: var(--sub); padding: 11px 16px; border-radius: 14px; }
+            .tab.on { color: #B8431A; background: #FFF1EA; }
+            .tab.dot::after { top: 6px; right: 8px; }
+
+            /* 홈 */
+            .hero { padding: 32px 40px 66px; }
+            .hero h2 { font-size: 32px; }
+            .hero .art { right: 56px; bottom: 50px; width: 190px; height: 180px; }
+            .who b { font-size: 18px; }
+            .who span, .badge, .linklike { font-size: 13.5px; }
+            .sheet { padding: 28px 36px 8px; }
+            .sheet h3 { font-size: 24px; }
+            .sheet .sub { font-size: 15px; margin-bottom: 18px; }
+            .chips { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+            .chip { min-height: 136px; padding: 18px 20px; font-size: 19px; }
+            .chip small { font-size: 14px; }
+            .chip .i { left: 19px; top: 18px; width: 36px; height: 36px; }
+            .chip::after { width: 96px; height: 96px; }
+            .k6 { font-size: 15px; }
+
+            /* 책 목록·리포트는 두 줄로 */
+            .booklist, #reportsList { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: start; }
+            .bookrow { padding: 18px; }
+            .bookrow b { font-size: 18px; }
+            .bookrow span { font-size: 14px; }
+            .pagehead { padding: 28px 36px 0; }
+            .pagehead h2 { font-size: 26px; }
+            .pagehead p { font-size: 15px; }
+            #reportsList .empty { grid-column: 1 / -1; }
+            #reportsList .empty .btn { max-width: 320px; margin-left: auto; margin-right: auto; }
+            .rcard { margin-bottom: 0; }
+
+            /* 글쓰기: 왼쪽은 질문, 오른쪽은 글 */
+            #v-write .body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 28px; align-items: start; }
+            .write-ask { position: sticky; top: 24px; }
+            .qcard { padding: 20px 22px; }
+            .qcard .q { font-size: 20px; }
+            .helpbox { font-size: 16px; }
+            .helpbox b { font-size: 14px; }
+            textarea { margin-top: 0; min-height: max(300px, calc(100vh - 440px)); font-size: 18px; line-height: 1.8; padding: 20px 22px; }
+            .count, .tip, .writeas { font-size: 13.5px; }
+
+            /* 결과: 왼쪽은 피드백, 오른쪽은 내가 쓴 글 */
+            #resultBody { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 28px; align-content: start; }
+            #resultBody > * { grid-column: 1; }
+            #resultBody > .empty { grid-column: 1 / -1; }
+            #resultBody > .fb.n { grid-column: 2; grid-row: 1 / span 12; align-self: start; margin-top: 0; }
+            .fb { font-size: 16px; padding: 18px 20px; }
+            .fb h4 { font-size: 15px; }
+
+            /* 내 정보 */
+            #v-me.active { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+            #v-me .pagehead, #v-me > .body { grid-column: 1 / -1; }
+            .profile { margin: 20px 14px 0 36px; }
+            .menu { margin: 20px 36px 0 14px; }
+            .menu .btn { margin-top: 0; }
+
+            .btn, .tip, .status { word-break: keep-all; }
+            .sheetbox { max-width: 520px; padding: 28px 28px 30px; }
+        }
     </style>
 </head>
 <body>
@@ -302,18 +377,22 @@
         <div class="top"><button class="back" onclick="backFromWrite()" aria-label="뒤로"><svg class="ico"><use href="#i-back"/></svg></button><div class="t" id="writeTitle"></div></div>
         <div class="steps"><span class="on"></span><span class="on"></span><span></span></div>
         <div class="body">
+            <div class="write-ask">
             <div class="qcard">
                 <div class="bk"><svg viewBox="0 0 24 24"><use href="#i-book"/></svg>이야기 질문</div>
                 <div class="q" id="questionText"></div>
             </div>
             <div class="helpbox" id="helpBox" hidden><svg viewBox="0 0 24 24"><use href="#i-bulb"/></svg><div><b>이번 글에서 한 가지 더</b><span id="helpText"></span></div></div>
             <button class="btn ghost" id="readBtn" onclick="goRead()" hidden>책 읽으러 가기</button>
+            </div>
+            <div class="write-area">
             <textarea id="textInput" maxlength="1500" placeholder="읽은 이야기를 떠올리며 내 생각을 써 보세요." oninput="updateCount()"></textarea>
             <div class="count"><span>책 문장을 그대로 옮기지 말고 내 말로 써요</span><span id="countText">0 / 1500</span></div>
             <button class="btn" id="submitBtn" onclick="submitEssay(event)">제출하기</button>
             <div class="writeas" id="writeAs"></div>
             <div id="result" class="msg" role="status"></div>
             <div class="tip"><svg viewBox="0 0 24 24"><use href="#i-lock"/></svg>이름, 학교, 연락처는 쓰지 않아요. 별명과 번호만 사용해요.</div>
+            </div>
         </div>
     </section>
 
