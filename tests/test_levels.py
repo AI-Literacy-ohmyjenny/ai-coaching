@@ -1,0 +1,148 @@
+"""단계 정하기와 저장 흐름 시험. 실행: python -m unittest discover tests  (AI는 부르지 않습니다)"""
+import os
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+os.environ.update(APP_PAUSED="0", ADMIN_PASSWORD="test-password", SUPABASE_URL="", SUPABASE_SERVICE_KEY="", OPENAI_API_KEY="")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import levels
+import server
+from books import BOOKS
+from demo_data import DEMO_ESSAYS
+
+LONG = "나는 흥부가 잘했다고 생각한다. 왜냐하면 형을 아끼기 때문이다."
+ADMIN = {"Authorization": "Bearer test-password"}
+
+
+def essay(v, g, l, e, when, **ev):
+    dims = {k: {"value": n} for k, n in zip(levels.DIMS, (v, g, l, e))}
+    return {"student_essay": {"submitted_at": when}, "evaluation": {"rubric_version": 2, "dimensions": dims, **ev}}
+
+
+class PlanTest(unittest.TestCase):
+    def test_books(self):
+        self.assertEqual(len(BOOKS), 30)
+        questions = [q for b in BOOKS for q in b["questions"]]
+        self.assertTrue(all(len(b["questions"]) == 5 for b in BOOKS))
+        self.assertTrue(all(q.strip() for q in questions))
+
+    def test_first_two_then_logic_level(self):
+        a, b = essay(3, 3, 4, 1, "1"), essay(3, 3, 4, 2, "2")
+        self.assertEqual((levels.plan_for([a])["level"], levels.plan_for([a])["help"]), (3, None))
+        plan = levels.plan_for([a, b])
+        self.assertEqual((plan["level"], plan["source"]), (4, "ai"))
+        self.assertEqual(plan["help"]["id"], "empathy-1")  # 평균 1.5 → 낮은 단계
+
+    def test_old_short_and_flagged_essays_do_not_count(self):
+        good = essay(4, 4, 4, 4, "1")
+        others = [essay(1, 1, 1, 1, "2", rubric_version=None), essay(1, 1, 1, 1, "3", level_excluded="short")]
+        self.assertEqual(levels.plan_for([good] + others)["counted"], 1)
+        self.assertEqual(levels.comparable([good] + others), [good])
+
+    def test_recent_three_only(self):
+        essays = [essay(3, 3, 1, 3, "1")] + [essay(3, 3, 5, 3, str(i)) for i in (2, 3, 4)]
+        self.assertEqual(levels.plan_for(essays)["level"], 5)
+
+    def test_one_sentence(self):
+        self.assertTrue(levels.is_one_sentence("흥부전은 정말 재미있었다"))
+        self.assertTrue(levels.is_one_sentence("흥부가 놀부보다 더 착한 것 같다."))
+        self.assertFalse(levels.is_one_sentence("주몽은 활을 잘쏜다 그리고 강에 갔는데 재미있었다"))
+
+    def test_demo_follows_the_rule(self):
+        made = []
+        for i, item in enumerate(DEMO_ESSAYS):
+            self.assertEqual(item["question_level"], levels.plan_for(made)["level"], i)
+            self.assertFalse(levels.is_one_sentence(item["answer"]))
+            s = item["scores"]
+            made.append(essay(*(s[d] for d in levels.DIMS), str(i)))
+
+
+class FlowTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        for name in ("get_schema_path", "_reports_path"):
+            p = mock.patch.object(server, name, return_value=os.path.join(tmp.name, name))
+            p.start()
+            self.addCleanup(p.stop)
+        server._local_usage.clear()
+        self.c = server.app.test_client()
+
+    def submit(self, scores, text=LONG, **extra):
+        ai = {"feedback_sections": {"praise": "a", "improve": "b", "question": "c"}, "revised_text": "r",
+              "scores": scores, "score_reasons": {"logic": "'왜냐하면'이 있어요."}}
+        resp = mock.Mock()
+        resp.json.return_value = {"choices": [{"message": {"content": server.json.dumps(ai)}}], "usage": {}}
+        with mock.patch.object(server, "OPENAI_API_KEY", "x"), mock.patch.object(server.requests, "post", return_value=resp) as post:
+            r = self.c.post("/submit", json={"text": text, "book_id": 23, "student_code": "학생2", **extra})
+        self.assertEqual(r.status_code, 200, r.json)
+        self.prompt = post.call_args.kwargs["json"]["messages"]
+        return r.json["result"]
+
+    def books(self):
+        d = self.c.get("/api/books?code=학생2").json
+        return next(b for b in d["books"] if b["id"] == 23), d["help"]
+
+    def test_whole_flow(self):
+        scores = {"vocabulary": 3, "grammar": 3, "logic": 4, "empathy": 2}
+        book, tip = self.books()
+        self.assertEqual((book["question_level"], tip), (3, None))
+        result = self.submit(scores, question_level=3)
+        self.assertEqual(result["question"], book["question"])
+        self.assertNotIn("score", str(result))
+        self.submit(scores, question_level=3)
+        book, tip = self.books()
+        self.assertEqual((book["question_level"], tip["id"]), (4, "empathy-2"))
+        self.submit(scores, question_level=4, help_id=tip["id"])
+        self.assertIn(tip["text"], self.prompt[1]["content"])
+
+        # 선생님이 점수를 고쳐 승인하면 다음 질문에 반영
+        essays = self.c.get("/api/essays", headers=ADMIN).json["essays"]
+        self.assertEqual(essays[-1]["student_essay"]["help"]["id"], "empathy-2")
+        for e in essays:
+            r = self.c.post("/api/essays/approve", headers=ADMIN, json={
+                "process_id": e["process"]["process_id"], "final_feedback": "좋아요", "scores": {**scores, "logic": 2}})
+            self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.books()[0]["question_level"], 2)
+
+        # 선생님이 단계를 직접 정하고, 다시 자동으로
+        for level, expected in ((5, 5), (None, 2)):
+            r = self.c.post("/api/admin/level", headers=ADMIN, json={"student_code": "학생2", "level": level})
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(self.books()[0]["question_level"], expected)
+
+    def test_report_does_not_mix_old_and_new_scores(self):
+        new = {"vocabulary": 2, "grammar": 2, "logic": 2, "empathy": 2}
+        for _ in range(3):
+            self.submit(new)
+        path = server.get_schema_path()
+        rows = server._read_essays_locked(path)
+        del rows[0]["evaluation"]["rubric_version"], rows[0]["evaluation"]["level_excluded"]
+        for d in rows[0]["evaluation"]["dimensions"].values():
+            d["value"] = 5
+        server._write_essays_locked(path, rows)
+        month = server._kst_month(rows[0]["student_essay"]["submitted_at"])
+        r = self.c.post("/api/admin/reports", headers=ADMIN, json={"student_code": "학생2", "month": month}).json["report"]
+        self.assertEqual((r["summary"]["essay_count"], r["summary"]["scored_count"]), (3, 2))
+        self.assertEqual(r["summary"]["avg"]["logic"], 2)
+        self.assertEqual(r["summary"]["growth"]["logic"], 0)
+        self.assertEqual([l["code"] for l in r["school_links"]], ["4국03-03", "4국05-02"])
+        d = self.c.post("/api/admin/reports/draft", headers=ADMIN, json={"student_code": "학생2", "month": month})
+        self.assertEqual(d.status_code, 200)
+
+    def test_missing_scores_wait_for_teacher(self):
+        self.submit({"logic": 5})
+        e = self.c.get("/api/essays", headers=ADMIN).json["essays"][0]
+        self.assertEqual(e["evaluation"]["level_excluded"], "missing")
+
+    def test_bad_scores_rejected(self):
+        r = self.c.post("/api/essays/approve", headers=ADMIN, json={
+            "process_id": "proc_20270101_000000_abcdef", "final_feedback": "x", "scores": {"logic": 9}})
+        self.assertEqual(r.status_code, 400)
+
+
+if __name__ == "__main__":
+    unittest.main()

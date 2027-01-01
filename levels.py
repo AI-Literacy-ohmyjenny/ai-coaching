@@ -1,0 +1,198 @@
+"""
+글 단계(1~5) 기준표 · 다음 질문 단계 정하기 · 도움말 · 학교 국어와의 연결
+
+- 학년이 아니라 글에 나타난 모습으로 단계를 정합니다. 3~6학년이 같은 기준을 씁니다.
+- 다섯 단계는 이 앱이 만든 기준이며 교육부의 공식 단계가 아닙니다.
+- 아이 화면에는 단계 번호를 보여 주지 않습니다. 질문과 도움말만 보여 줍니다.
+"""
+
+import math
+import re
+
+DIMS = ("vocabulary", "grammar", "logic", "empathy")
+DIM_NAMES = {"vocabulary": "어휘", "grammar": "문법", "logic": "논리", "empathy": "공감"}
+
+# 기준이 바뀌면 이 번호를 올립니다. 번호가 다른 글끼리는 점수를 비교하지 않습니다.
+# (번호가 없는 글은 1 = '5학년 평균' 기준으로 평가한 예전 글)
+RUBRIC_VERSION = 2
+
+START_LEVEL = 3       # 처음에는 누구나 3단계 질문
+MIN_ESSAYS = 2        # 이만큼 쓰면 AI가 임시 단계를 정함
+RECENT_ESSAYS = 3     # 글이 쌓이면 최근 몇 편으로 단계를 다시 맞출지
+
+RUBRIC = {
+    "vocabulary": [
+        "'재미있다, 좋다' 같은 낱말만 되풀이한다",
+        "쉬운 낱말로 뜻은 전하지만 같은 낱말이 잦다",
+        "마음이나 생각을 나타내는 알맞은 낱말을 쓴다 (용기, 걱정)",
+        "상황에 꼭 맞는 낱말을 여러 개 쓰고 되풀이가 적다",
+        "믿음, 책임 같은 추상적인 낱말을 자기 말로 풀어 쓴다",
+    ],
+    "grammar": [
+        "문장이 끝맺어지지 않거나, 뜻을 알기 어려운 곳이 있다",
+        "짧은 문장은 완성하지만 맞춤법과 띄어쓰기를 자주 틀린다",
+        "문장 대부분이 바르고, 이어 주는 말을 쓴다. 실수가 몇 군데 있다",
+        "실수가 드물고, 긴 문장도 앞뒤가 맞는다",
+        "실수가 거의 없고, 문장의 길이와 짜임이 다양하다",
+    ],
+    "logic": [
+        "질문에 대한 답이 없거나 줄거리만 있다",
+        "답은 있지만 이유가 없거나 '그냥, 좋아서'에 그친다",
+        "답과 알맞은 이유가 하나 있다",
+        "이야기 속 장면이나 행동으로 이유를 뒷받침한다",
+        "근거가 서로 이어지고, 다른 생각도 살핀 뒤 정리한다",
+    ],
+    "empathy": [
+        "'재미있었다'처럼 책 전체의 소감만 있다",
+        "'불쌍하다'처럼 인물에 대한 느낌을 한마디로 쓴다",
+        "인물의 마음과 그 까닭을 짐작한다",
+        "인물의 처지를 자기 경험이나 생각과 잇는다",
+        "여러 인물의 입장을 헤아리거나 이야기의 뜻을 삶과 세상으로 넓힌다",
+    ],
+}
+
+# 도움말: 영역마다, 지금 단계에서 다음 단계로 가는 한 가지 (아이가 읽는 글)
+HELPS = {
+    "vocabulary": [
+        "'재미있다', '좋다' 대신 다른 낱말을 하나 써 보세요. 예를 들면 '놀랍다', '뿌듯하다'가 있어요.",
+        "같은 낱말을 여러 번 썼다면, 하나는 뜻이 비슷한 다른 낱말로 바꿔 보세요.",
+        "장면이나 마음에 꼭 맞는 낱말을 골라 써 보세요. 예를 들면 '망설이다', '막막하다'가 있어요.",
+        "'믿음', '책임' 같은 낱말을 하나 골라, 그 뜻을 내 말로 풀어 써 보세요.",
+        "내 글에서 가장 중요한 낱말을 하나 골라, 왜 그 낱말인지 써 보세요.",
+    ],
+    "grammar": [
+        "한 문장에 한 가지 생각만 쓰고, 끝에 마침표를 찍어 보세요.",
+        "다 쓴 뒤 소리 내어 읽으며 띄어쓰기와 맞춤법을 살펴보세요.",
+        "'그래서', '하지만'으로 문장을 이어 보고, 틀린 글자가 없는지 다시 읽어 보세요.",
+        "짧은 문장과 긴 문장을 섞어서 써 보세요.",
+        "가장 마음에 드는 문장을 하나 골라, 더 또렷하게 다듬어 보세요.",
+    ],
+    "logic": [
+        "질문에 대한 내 답을 맨 앞에 한 문장으로 써 보세요.",
+        "내 생각 뒤에 '왜냐하면'으로 이유를 하나 붙여 보세요.",
+        "내 이유를 잘 보여 주는 이야기 속 장면을 하나 넣어 보세요.",
+        "나와 다르게 생각하는 사람은 뭐라고 할까요? 그 생각을 쓰고, 내 생각으로 답해 보세요.",
+        "글을 쓰면서 새로 알게 된 생각을 마지막에 한 문장으로 정리해 보세요.",
+    ],
+    "empathy": [
+        "이야기 속 인물을 한 명 골라, 그 인물의 기분을 한 문장 써 보세요.",
+        "인물의 마음을 쓰고, 왜 그런 마음이 들었을지도 써 보세요.",
+        "나도 인물과 비슷한 마음이 든 적이 있나요? 그때 이야기를 한 문장 넣어 보세요.",
+        "다른 인물은 어떤 마음이었을까요? 그 마음도 한 문장 써 보세요.",
+        "이 이야기가 우리 생활에 주는 뜻을 한 문장 써 보세요.",
+    ],
+}
+
+# 평균이 같을 때 도움말을 고르는 순서. 질문이 이미 논리 단계에 맞으므로 논리는 마지막입니다.
+HELP_PRIORITY = ("empathy", "vocabulary", "grammar", "logic")
+
+# 2022 개정 국어과 교육과정(교육부 고시 제2022-33호 [별책 5])의 성취기준 문장.
+# 어느 단계와 가까운지는 이 앱의 해석입니다.
+STANDARDS = [
+    ("4국03-01", "중심 문장과 뒷받침 문장을 갖추어 문단을 쓰고, 문장과 문단을 중심으로 고쳐 쓴다.", "논리 3~4단계"),
+    ("4국03-03", "대상에 대한 자신의 의견과 그렇게 생각한 이유가 드러나게 글을 쓴다.", "논리 3단계"),
+    ("4국05-02", "자신의 경험을 바탕으로 작품 속 세계와 현실 세계를 비교하여 작품을 감상한다.", "공감 4단계"),
+    ("6국03-02", "적절한 근거를 사용하고 인용의 출처를 밝히며 주장하는 글을 쓴다.", "논리 4~5단계"),
+    ("6국05-06", "작품을 읽고 자신의 삶과 연관 지어 성찰하는 태도를 지닌다.", "공감 5단계"),
+]
+
+
+def rubric_prompt() -> str:
+    """AI에게 주는 영역별 1~5단계 기준"""
+    lines = []
+    for dim in DIMS:
+        lines.append(f"[{DIM_NAMES[dim]} {dim}]")
+        lines += [f"  {n}점: {text}" for n, text in enumerate(RUBRIC[dim], 1)]
+    return "\n".join(lines)
+
+
+def standards_prompt() -> str:
+    return "\n".join(f"  [{code}] {text} ({near}와 가까움)" for code, text, near in STANDARDS)
+
+
+def round_half_down(value: float) -> int:
+    """반올림하되, 꼭 가운데(2.5 등)면 낮은 단계로 둡니다."""
+    return max(1, min(5, math.ceil(value - 0.5)))
+
+
+_SENTENCE_END = re.compile(r"(?:(?<!보)다|요|까|죠|네|음|함|자)(?=[\s.!?,\"'”’]|$)")
+
+
+def is_one_sentence(text: str) -> bool:
+    """한 문장 이하인지 어림합니다. 마침표를 빼먹는 아이가 많아 '~다, ~요' 같은 끝맺음도 셉니다."""
+    by_mark = len([s for s in re.split(r"[.!?\n]+", text) if s.strip()])
+    return max(by_mark, len(_SENTENCE_END.findall(text))) <= 1
+
+
+def rubric_version(essay: dict) -> int:
+    return (essay.get("evaluation") or {}).get("rubric_version") or 1
+
+
+def counts_for_level(essay: dict) -> bool:
+    """단계 계산에 쓰는 글인지 (지금 기준으로 평가했고, 제외 표시가 없는 글)"""
+    ev = essay.get("evaluation") or {}
+    return rubric_version(essay) == RUBRIC_VERSION and not ev.get("level_excluded")
+
+
+def score_of(essay: dict, dim: str) -> int:
+    return int((((essay.get("evaluation") or {}).get("dimensions") or {}).get(dim) or {}).get("value") or 0)
+
+
+def comparable(essays: list) -> list:
+    """서로 점수를 견주어도 되는 글만 고릅니다. 예전 기준 점수와 지금 기준 점수는 섞지 않습니다."""
+    current = [e for e in essays if rubric_version(e) == RUBRIC_VERSION]
+    return [e for e in current if counts_for_level(e)] or current or essays
+
+
+def help_by_id(help_id):
+    """'empathy-2' 같은 도움말 번호로 도움말을 찾습니다. 없으면 None"""
+    m = re.fullmatch(r"([a-z]+)-([1-5])", help_id) if isinstance(help_id, str) else None
+    if not m or m.group(1) not in HELPS:
+        return None
+    return {"id": help_id, "text": HELPS[m.group(1)][int(m.group(2)) - 1]}
+
+
+def plan_for(essays: list) -> dict:
+    """한 학생의 글 전체를 보고 다음 글의 질문 단계와 도움말을 정합니다.
+
+    source: start = 아직 2편이 안 됨(3단계 질문), ai = AI가 정한 임시 단계, teacher = 선생님이 정한 단계
+    """
+    def submitted(e):
+        return (e.get("student_essay") or {}).get("submitted_at") or ""
+
+    counted = sorted((e for e in essays if counts_for_level(e)), key=submitted, reverse=True)
+    plan = {"level": START_LEVEL, "source": "start", "counted": len(counted), "needed": MIN_ESSAYS,
+            "recent": 0, "levels": None, "help_dim": None, "help": None}
+    if len(counted) >= MIN_ESSAYS:
+        recent = counted[:RECENT_ESSAYS]
+        avg = {d: sum(score_of(e, d) for e in recent) / len(recent) for d in DIMS}
+        levels = {d: round_half_down(avg[d]) for d in DIMS}
+        weakest = min(HELP_PRIORITY, key=lambda d: avg[d])
+        plan.update(level=levels["logic"], source="ai", recent=len(recent), levels=levels,
+                    help_dim=weakest, help=help_by_id(f"{weakest}-{levels[weakest]}"))
+
+    # 선생님이 정한 단계는 글에 함께 적어 둡니다. 가장 나중에 정한 것만 씁니다. (level 이 None 이면 '자동')
+    overrides = [e["level_override"] for e in essays if e.get("level_override")]
+    if overrides:
+        latest = max(overrides, key=lambda o: o.get("set_at") or "")
+        if latest.get("level"):
+            plan.update(level=latest["level"], source="teacher")
+    return plan
+
+
+def school_links(avg: dict) -> list:
+    """학부모 리포트의 '학교 국어와 이어지는 점'. 성적에 대한 약속은 쓰지 않습니다."""
+    logic, empathy = round_half_down(avg["logic"]), round_half_down(avg["empathy"])
+    if logic >= 4:
+        first = ("근거를 들어 생각을 펼치는 모습은 5~6학년 국어의 '적절한 근거를 사용해 주장하는 글 쓰기'와 이어져요.", "6국03-02")
+    elif logic == 3:
+        first = ("생각과 이유를 함께 쓰는 모습은 3~4학년 국어의 '의견과 그렇게 생각한 이유가 드러나게 글 쓰기'와 이어져요.", "4국03-03")
+    else:
+        first = ("생각에 이유를 붙이는 연습은 3~4학년 국어의 '의견과 그렇게 생각한 이유가 드러나게 글 쓰기'와 이어져요.", "4국03-03")
+    if empathy >= 5:
+        second = ("이야기를 삶으로 넓혀 생각하는 모습은 5~6학년 국어의 '작품을 자신의 삶과 연관 지어 성찰하기'와 이어져요.", "6국05-06")
+    elif empathy == 4:
+        second = ("인물의 처지를 자기 경험과 잇는 모습은 3~4학년 국어의 '작품 속 세계와 현실 세계 비교하기'와 이어져요.", "4국05-02")
+    else:
+        second = ("인물의 마음을 헤아리는 연습은 3~4학년 국어의 '작품 속 세계와 현실 세계 비교하기'로 이어져요.", "4국05-02")
+    return [{"text": t, "code": c} for t, c in (first, second)]

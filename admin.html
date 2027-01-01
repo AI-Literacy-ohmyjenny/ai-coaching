@@ -73,6 +73,7 @@
         .av-e { background: var(--sand-soft); color: #8A5F0F; }
 
         /* 사용량 */
+        .score-pick { font: inherit; font-size: 18px; font-weight: 800; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 2px 4px; display: block; margin-bottom: 2px; }
         .usage { margin-top: 14px; background: var(--card); border-radius: var(--radius); padding: 14px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; box-shadow: 0 1px 2px rgba(12,88,70,.06); }
         .usage .state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
         .usage .txt { font-size: 14px; color: var(--sub); }
@@ -510,6 +511,15 @@
         const dimsOf = essay => essay.evaluation?.dimensions || {};
         const scoreOf = (essay, k) => dimsOf(essay)[k]?.value || 0;
 
+        // 점수는 같은 기준으로 평가한 글끼리만 견줍니다. (서버 levels.py 의 comparable 과 같은 규칙)
+        const isCurrentRubric = e => (e.evaluation?.rubric_version || 1) === 2;
+        function comparable(list) {
+            const current = list.filter(isCurrentRubric);
+            const counted = current.filter(e => !e.evaluation.level_excluded);
+            return counted.length ? counted : current.length ? current : list;
+        }
+        const EXCLUDED_LABEL = { short: '한 문장 이하', injection: '점수 확인 필요', missing: '점수 확인 필요' };
+
         async function loadEssays() {
             const list = document.getElementById('essayList');
             list.innerHTML = '<div class="skeleton"><i style="width:30%"></i><i style="width:85%"></i></div><div class="skeleton"><i style="width:24%"></i><i style="width:70%"></i></div>';
@@ -584,6 +594,8 @@
             if (af.privacy_flag) tags.push(`<span class="tag t-privacy">${icon('i-lock')}개인정보</span>`);
             if (af.injection_flag) tags.push(`<span class="tag t-inject">${icon('i-shield')}AI 지시 문장</span>`);
             if (essay.student?.code) tags.unshift(`<span class="tag t-code">${icon('i-user')}${escapeHtml(essay.student.code)}</span>`);
+            if (!isCurrentRubric(essay)) tags.push('<span class="tag t-demo">예전 기준</span>');
+            else if (essay.evaluation.level_excluded) tags.push(`<span class="tag t-demo">${EXCLUDED_LABEL[essay.evaluation.level_excluded] || '단계 계산 제외'}</span>`);
             if (essay.metadata?.demo) tags.push('<span class="tag t-demo">시연</span>');
 
             const pill = (k, label, cls) => `<span class="pill ${cls}">${label} ${scoreOf(essay, k)}</span>`;
@@ -616,7 +628,8 @@
             document.getElementById('countCompleted').textContent = essays.filter(e => (e.process?.status || '') === 'completed').length;
         }
 
-        function updateStats(essays) {
+        function updateStats(all) {
+            const essays = comparable(all);
             const ids = { vocabulary: 'avgVocabulary', grammar: 'avgGrammar', logic: 'avgLogic', empathy: 'avgEmpathy' };
             Object.entries(ids).forEach(([k, id]) => {
                 const el = document.getElementById(id);
@@ -674,7 +687,9 @@
             const isDone = (essay.process?.status || '') === 'completed';
 
             document.getElementById('reviewTitle').textContent = book ? `${book} · 검수하기` : '검수하기';
-            document.getElementById('reviewQuestion').textContent = essay.student_essay?.prompt ? `질문: ${essay.student_essay.prompt}` : '';
+            document.getElementById('reviewQuestion').textContent = essay.student_essay?.prompt
+                ? `질문${essay.student_essay.question_level ? ` (${essay.student_essay.question_level}단계)` : ''}: ${essay.student_essay.prompt}`
+                    + (essay.student_essay.help ? ` / 도움말: ${essay.student_essay.help.text}` : '') : '';
             document.getElementById('reviewWhen').textContent = `제출 ${dateStr}${isDone ? ' · 검수 완료됨' : ''}`;
 
             const alerts = [];
@@ -690,7 +705,14 @@
                 </div>`
                 : (aiFeedback ? `<div class="box"><h4>${icon('i-sparkle')}AI 피드백</h4><div class="content">${escapeHtml(aiFeedback)}</div></div>` : '');
 
-            const scoreBox = (k, label, cls) => `<div class="avg ${cls}"><b>${scoreOf(essay, k)}<small style="font-size:13px;font-weight:600">/5</small></b><span>${label}</span></div>`;
+            const canScore = isCurrentRubric(essay);
+            const scoreBox = (k, label, cls) => canScore
+                ? `<div class="avg ${cls}"><select class="score-pick" data-dim="${k}" aria-label="${label} 점수">${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${n === scoreOf(essay, k) ? ' selected' : ''}>${n}점</option>`).join('')}</select><span>${label}</span></div>`
+                : `<div class="avg ${cls}"><b>${scoreOf(essay, k)}<small style="font-size:13px;font-weight:600">/5</small></b><span>${label}</span></div>`;
+
+            const reasons = DIMS.filter(([k]) => dimsOf(essay)[k]?.comment);
+            const reasonsHtml = reasons.length ? `<details class="box" open><summary>${icon('i-target')}AI가 본 점수 근거 (교사용)</summary><div class="content">${reasons.map(([k, l]) =>
+                `<b>${l} ${dimsOf(essay)[k].ai_value ?? scoreOf(essay, k)}점</b> ${escapeHtml(dimsOf(essay)[k].comment)}`).join('<br>')}</div></details>` : '';
 
             const modal = document.getElementById('reviewModal');
             modal.querySelector('.modal-body').innerHTML = `
@@ -702,6 +724,10 @@
                 <div class="scores-row">
                     ${scoreBox('vocabulary', '어휘', 'av-v')}${scoreBox('grammar', '문법', 'av-g')}${scoreBox('logic', '논리', 'av-l')}${scoreBox('empathy', '공감', 'av-e')}
                 </div>
+                <div class="hint" style="font-size:12.5px;color:var(--sub);margin-top:6px">${canScore
+                    ? 'AI가 먼저 매긴 점수예요. 다르게 보시면 바꾼 뒤 승인해 주세요. 바꾼 점수가 다음 질문 단계와 학부모 리포트에 쓰여요.'
+                    : '예전 기준(5학년 평균 = 3점)으로 매긴 점수예요. 새 기준 점수와 견주지 않아요.'}</div>
+                ${reasonsHtml}
                 ${feedbackHtml}
                 ${explanation ? `<details class="box"><summary>${icon('i-book')}성취기준 기반 평가 근거 (교사용)</summary><div class="content">${escapeHtml(explanation)}</div></details>` : ''}
                 <div class="field">
@@ -739,6 +765,8 @@
             const finalFeedback = document.getElementById('feedbackEditor').value.trim();
             const lessonFeedback = (document.getElementById('lessonFeedbackEditor')?.value || '').trim();
             const revisedText = (document.getElementById('revisedEditor')?.value || '').trim();
+            const picks = [...modal.querySelectorAll('.score-pick')];
+            const scores = picks.length ? Object.fromEntries(picks.map(p => [p.dataset.dim, Number(p.value)])) : undefined;
             if (!finalFeedback) { toast('글 첨삭 피드백을 입력해 주세요.', true); return; }
             if (!confirm('이 피드백으로 승인할까요? 승인하면 학생 화면에 첨삭 피드백과 다듬은 글이 바로 도착해요.')) return;
 
@@ -750,7 +778,7 @@
                 const response = await adminFetch(`${window.API_BASE}/api/essays/approve`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ process_id: processId, final_feedback: finalFeedback, lesson_feedback: lessonFeedback, revised_text: revisedText })
+                    body: JSON.stringify({ process_id: processId, final_feedback: finalFeedback, lesson_feedback: lessonFeedback, revised_text: revisedText, scores })
                 });
                 if (!response.ok) {
                     const errorData = await response.json().catch(() => ({}));
@@ -820,7 +848,10 @@
             const d = new Date(new Date(iso).getTime() + 9 * 3600 * 1000);
             return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
         };
-        const avgOf = (list, k) => list.length ? (list.reduce((s, e) => s + scoreOf(e, k), 0) / list.length).toFixed(1) : '-';
+        const avgOf = (all, k) => {
+            const list = comparable(all);
+            return list.length ? (list.reduce((s, e) => s + scoreOf(e, k), 0) / list.length).toFixed(1) : '-';
+        };
 
         function renderStudents() {
             currentStudent = null;
@@ -851,8 +882,8 @@
 
         function scoreChart(list) {
             // 글마다 평균 점수(4가지 평균) 한 줄. 마우스를 올리면 4가지 점수가 보여요.
-            const pts = list.slice().sort((a, b) => new Date(a.student_essay?.submitted_at || 0) - new Date(b.student_essay?.submitted_at || 0));
-            if (pts.length < 2) return '<div class="empty" style="padding:24px">글이 2편 이상이면 점수 변화가 그래프로 보여요.</div>';
+            const pts = comparable(list).slice().sort((a, b) => new Date(a.student_essay?.submitted_at || 0) - new Date(b.student_essay?.submitted_at || 0));
+            if (pts.length < 2) return '<div class="empty" style="padding:24px">같은 기준으로 평가한 글이 2편 이상이면 점수 변화가 그래프로 보여요.</div>';
             const W = 560, H = 200, L = 30, R = 14, T = 14, B = 30;
             const x = i => L + (pts.length === 1 ? 0 : i * (W - L - R) / (pts.length - 1));
             const y = v => T + (5 - v) * (H - T - B) / 4;
@@ -911,6 +942,8 @@
                     <div>
                         <div class="sec-title">${icon('i-chart')}글마다 평균 점수 (5점 만점)</div>
                         ${scoreChart(list)}
+                        <div class="sec-title" style="margin-top:18px">${icon('i-target')}다음 글의 질문</div>
+                        <div id="levelBox" style="font-size:13.5px;color:var(--sub)">불러오는 중...</div>
                     </div>
                     <div class="report-form">
                         <div class="sec-title">${icon('i-send')}학부모 월간 리포트</div>
@@ -932,6 +965,46 @@
                 <div>${list.length ? list.map((e, i) => renderEssayRow(e, i, newestId)).join('') : `<div class="empty">${icon('i-inbox')}이 학생은 아직 글이 없어요.</div>`}</div>`;
             bindChart();
             loadReportList(code);
+            loadLevel(code);
+        }
+
+        // ======================================================
+        // 다음 질문 단계: AI가 정한 임시 단계를 보고, 선생님이 바꿀 수 있어요
+        // ======================================================
+        async function loadLevel(code, change) {
+            const box = document.getElementById('levelBox');
+            try {
+                const resp = change
+                    ? await adminFetch(`${window.API_BASE}/api/admin/level`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ student_code: code, level: change.level })
+                    })
+                    : await adminFetch(`${window.API_BASE}/api/admin/level?student_code=${encodeURIComponent(code)}`);
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok) throw new Error(data.error || '질문 단계를 불러오지 못했어요.');
+                if (currentStudent !== code) return;
+                const p = data.plan;
+                const why = p.source === 'teacher' ? '선생님이 정한 단계예요.'
+                    : p.source === 'ai' ? `최근 글 ${p.recent}편으로 AI가 정한 임시 단계예요.`
+                    : `글 ${p.needed}편을 쓸 때까지는 누구나 3단계 질문을 받아요. (지금 ${p.counted}편)`;
+                const dims = p.levels ? DIMS.map(([k, l, cls]) => `<span class="pill ${cls}">${l} ${p.levels[k]}단계</span>`).join('') : '';
+                box.innerHTML = `
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                        <b style="font-size:18px;color:var(--ink)">${p.level}단계 질문</b>
+                        <select id="levelPick" aria-label="질문 단계 바꾸기" ${data.has_essays ? '' : 'disabled'} style="font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:#fff">
+                            <option value="">자동으로 정하기</option>
+                            ${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${p.source === 'teacher' && p.level === n ? ' selected' : ''}>${n}단계로 정하기</option>`).join('')}
+                        </select>
+                    </div>
+                    <div style="margin-top:4px">${why}</div>
+                    ${dims ? `<div class="pills" style="margin-top:8px">${dims}</div>` : ''}
+                    ${p.help ? `<div style="margin-top:8px"><b>함께 나오는 도움말:</b> ${escapeHtml(p.help.text)}</div>` : ''}`;
+                document.getElementById('levelPick').addEventListener('change', e => loadLevel(code, { level: e.target.value ? Number(e.target.value) : null }));
+                if (change) toast(change.level ? `다음 글부터 ${change.level}단계 질문이 나와요.` : '질문 단계를 다시 자동으로 정해요.');
+            } catch (e) {
+                if (change) { toast('오류: ' + e.message, true); loadLevel(code); }
+                else if (currentStudent === code) box.textContent = e.message;
+            }
         }
 
         async function loadReportList(code) {
