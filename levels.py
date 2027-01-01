@@ -83,6 +83,32 @@ HELPS = {
     ],
 }
 
+# '이렇게 고쳐 보면 좋아요'에 붙이는 빈칸 틀. AI가 답을 대신 써 주지 않도록 틀은 여기 있는 것만 씁니다.
+# 문법은 낱말을 바로 고쳐 알려 주면 되므로 틀이 없습니다.
+FRAMES = {
+    "vocabulary": [
+        "이 장면에서 나는 ___ 마음이 들었어요.",
+        "이 장면에서 나는 ___ 마음이 들었어요.",
+        "이 장면에서 나는 ___ 마음이 들었어요.",
+        "내가 생각하는 '___'의 뜻은 ___예요.",
+        "내가 생각하는 '___'의 뜻은 ___예요.",
+    ],
+    "logic": [
+        "나는 ___라고 생각해요.",
+        "나는 ___라고 생각해요. 왜냐하면 ___ 때문이에요.",
+        "___ 장면을 보면 ___라는 것을 알 수 있어요.",
+        "___라고 생각하는 사람도 있을 거예요. 하지만 나는 ___라고 생각해요.",
+        "이 글을 쓰면서 ___라는 것을 새로 알게 됐어요.",
+    ],
+    "empathy": [
+        "___의 마음은 ___ 것 같아요.",
+        "___의 마음은 ___ 것 같아요. 왜냐하면 ___ 때문이에요.",
+        "나도 ___ 때 비슷한 마음이 든 적이 있어요.",
+        "___의 마음도 생각해 보면, ___ 것 같아요.",
+        "이 이야기를 읽고 우리 생활에서 ___을 떠올렸어요.",
+    ],
+}
+
 # 평균이 같을 때 도움말을 고르는 순서. 질문이 이미 논리 단계에 맞으므로 논리는 마지막입니다.
 HELP_PRIORITY = ("empathy", "vocabulary", "grammar", "logic")
 
@@ -122,6 +148,45 @@ def is_one_sentence(text: str) -> bool:
     """한 문장 이하인지 어림합니다. 마침표를 빼먹는 아이가 많아 '~다, ~요' 같은 끝맺음도 셉니다."""
     by_mark = len([s for s in re.split(r"[.!?\n]+", text) if s.strip()])
     return max(by_mark, len(_SENTENCE_END.findall(text))) <= 1
+
+
+_QUOTED = re.compile(r"['\"‘“]([^'\"‘’“”]*)['\"’”]")
+LONG_QUOTE = 12  # 이보다 긴 따옴표 글은 낱말 고치기가 아니라 '대신 써 준 문장'으로 봅니다.
+
+
+def _remove_written_answers(improve: str, student_text: str) -> str:
+    """AI가 지어 준 예시 문장이 든 문장을 뺍니다. 맞춤법 고치기('나쁜 것')와 학생 글 인용은 남깁니다."""
+    out, pos = [], 0
+    for m in _QUOTED.finditer(improve):
+        if m.start() < pos:
+            continue
+        quote = m.group(1).strip()
+        if len(quote) <= LONG_QUOTE or quote.rstrip(".!?… ") in student_text:
+            continue
+        # 따옴표가 든 문장의 처음(앞 문장이 끝난 곳)부터 끝까지 뺍니다.
+        before = improve[pos:m.start()]
+        starts = [x.end() for x in re.finditer(r"[.!?]\s+|\n+", before)]
+        out.append(before[:starts[-1]] if starts else "")
+        end = re.search(r"[.!?\n]|$", improve[m.end():])
+        pos = m.end() + end.end()
+    out.append(improve[pos:])
+    return re.sub(r"[ \t]{2,}", " ", "".join(out)).strip()
+
+
+def improve_with_frame(improve: str, focus, scores: dict, student_text: str) -> str:
+    """고칠 점 = AI의 조언(답을 써 준 문장은 뺌) + 미리 정한 빈칸 틀 하나"""
+    def level(dim):
+        try:
+            return max(1, min(5, int(scores.get(dim))))
+        except (TypeError, ValueError):
+            return START_LEVEL
+
+    if focus not in DIMS:
+        focus = min(HELP_PRIORITY, key=level)
+    n = level(focus) - 1
+    text = _remove_written_answers(improve, student_text) or HELPS[focus][n]
+    frame = FRAMES.get(focus)
+    return f"{text}\n이 틀에 내 생각을 채워 보세요: “{frame[n]}”" if frame else text
 
 
 def rubric_version(essay: dict) -> int:

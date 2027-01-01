@@ -60,6 +60,35 @@ class PlanTest(unittest.TestCase):
             made.append(essay(*(s[d] for d in levels.DIMS), str(i)))
 
 
+class ImproveTest(unittest.TestCase):
+    def check(self, improve, focus, scores, student=LONG):
+        return levels.improve_with_frame(improve, focus, scores, student)
+
+    def test_answers_the_ai_actually_wrote_are_removed(self):
+        """2027-01-01 실제 앱에서 AI가 답을 대신 써 준 문장들"""
+        cases = [
+            ("주몽이 어려움을 이겨내는 힘에 대해 더 생각해 보세요. 예를 들어, '나는 주몽이 용기 때문이라고 생각해요. 왜냐하면 그는 강을 건너는 어려움을 잘 이겨냈기 때문이에요.' 같은 문장을 추가해 보세요.", "용기"),
+            ("주몽이 활쏘기를 잘하는 이유를 조금 더 구체적으로 설명해 보면 좋겠어요. 예를 들어, '나는 주몽이 활을 잘 쏘는 이유는 힘든 상황에서도 포기하지 않기 때문이라고 생각해요.' 같은 문장을 추가해 보세요.", "포기"),
+            ("문장을 조금 더 다양하게 만들어 보면 좋을 것 같아요. 예를 들어, '나는 친구들이 주몽에게 큰 힘이 되었다고 생각해요. 왜냐하면 친구들이 함께 있었기 때문에 주몽은 용기를 낼 수 있었을 것 같아요.'와 같이 쓸 수 있어요.", "용기"),
+        ]
+        for text, leaked in cases:
+            out = self.check(text, "logic", {"logic": 2})
+            self.assertNotIn(leaked, out)
+            self.assertNotIn("예를 들어", out)
+            self.assertTrue(out.startswith(text.split(". ")[0]))
+            self.assertIn(levels.FRAMES["logic"][1], out)
+
+    def test_spelling_and_student_quotes_stay(self):
+        text = "'빼앗는건', '나쁜것'은 띄어 써서 '빼앗는 건', '나쁜 것'으로 써요. '나는 흥부가 잘했다고 생각한다'라고 쓴 곳에 이유를 더해 보세요."
+        self.assertEqual(self.check(text, "grammar", {"grammar": 3}), text)
+
+    def test_all_removed_or_missing(self):
+        out = self.check("'나는 흥부가 착해서 복을 받았다고 생각해요.'라고 써 보세요.", "이상한 값", {"logic": 1, "empathy": 3, "vocabulary": 3, "grammar": 3})
+        self.assertTrue(out.startswith(levels.HELPS["logic"][0]))
+        self.assertNotIn("복을", out)
+        self.assertTrue(self.check("", None, {}))
+
+
 class FlowTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
