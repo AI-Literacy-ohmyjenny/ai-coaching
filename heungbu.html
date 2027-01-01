@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0C5846">
+    <title>흥부전 읽기</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!--
+      「흥부전」 읽기 페이지
+      - 글: 전해 내려오는 줄거리를 이 앱에 맞게 새로 풀어 쓴 글입니다. 다른 책의 문장을 옮기지 않았습니다.
+      - 그림: 이 페이지를 위해 AI 그림 도구로 새로 만든 그림입니다. (heungbu-cover / rice / swallow / gourd.webp)
+      - 글을 고치려면 아래 <section class="scene"> 안의 <p> 문장만 바꾸면 됩니다.
+    -->
+    <style>
+        :root { --stage: #4E9F78; --deep: #0C5846; --orange: #FF8B5E; --ink: #17221D; --sub: #5F6E67; --line: #ECF0EE; --card: #F4F6F5; --fs: 18px; }
+        :root.big { --fs: 22px; }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Pretendard', 'Malgun Gothic', '맑은 고딕', system-ui, sans-serif; background: var(--stage); color: var(--ink); line-height: 1.55; }
+        button { font-family: inherit; border: none; cursor: pointer; }
+        svg { display: block; }
+        #page { max-width: 680px; min-height: 100vh; margin: 0 auto; background: #fff; }
+        .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: #fff; border-bottom: 1px solid var(--line); }
+        .back { width: 44px; height: 44px; border-radius: 12px; background: var(--card); color: inherit; display: flex; align-items: center; justify-content: center; flex: none; }
+        .back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .bar b { flex: 1; font-size: 17px; }
+        .size { min-height: 44px; background: var(--card); color: var(--ink); border-radius: 12px; padding: 0 14px; font-size: 14px; font-weight: 700; }
+        .pic { display: block; width: 100%; height: auto; background: var(--card); }
+        .title { padding: 26px 24px 6px; }
+        .title h1 { font-size: 32px; font-weight: 800; letter-spacing: -.6px; line-height: 1.3; }
+        .title p { font-size: 14px; color: var(--sub); margin-top: 2px; }
+        .scene { padding: 30px 24px 6px; }
+        .scene h2 { font-size: 22px; font-weight: 800; letter-spacing: -.3px; color: var(--deep); margin-bottom: 14px; word-break: keep-all; }
+        .scene p { font-size: var(--fs); line-height: 1.85; margin-bottom: 1em; word-break: keep-all; overflow-wrap: break-word; }
+        .scene .pic { border-radius: 20px; margin: 4px 0 22px; }
+        .words { background: var(--card); border-radius: 14px; padding: 12px 16px; font-size: 15px; line-height: 1.65; color: #3b4a43; word-break: keep-all; }
+        .words b { color: var(--deep); }
+        .end { padding: 34px 24px 48px; text-align: center; }
+        .end p { font-size: 18px; font-weight: 700; word-break: keep-all; }
+        .go { display: block; max-width: 420px; margin: 16px auto 0; background: var(--orange); color: #3A1200; font-weight: 800; font-size: 19px; text-decoration: none; padding: 17px; border-radius: 18px; }
+        a:focus-visible, button:focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; }
+        @media (min-width: 720px) {
+            body { padding: 24px 0; }
+            #page { border-radius: 30px; }
+            .bar { border-radius: 30px 30px 0 0; }
+            .title, .scene, .end { padding-left: 48px; padding-right: 48px; }
+            :root { --fs: 20px; }
+            :root.big { --fs: 25px; }
+        }
+    </style>
+</head>
+<body>
+<main id="page">
+    <div class="bar">
+        <a class="back" href="/?book=23" aria-label="글쓰기 화면으로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+        <b>흥부전</b>
+        <button class="size" id="sizeBtn" type="button">글자 크게</button>
+    </div>
+
+    <img class="pic" src="/heungbu-cover.webp" width="1280" height="720" alt="흥부가 초가집 앞에서 박씨를 물고 온 제비에게 손을 내밀고, 놀부가 기와집 담 너머로 부러운 듯 엿보는 모습">
+
+    <header class="title"><h1>흥부전</h1><p>새로 풀어 쓴 옛이야기 · 아홉 장면</p></header>
+
+    <section class="scene">
+        <h2>1. 눈길로 쫓겨난 흥부</h2>
+        <p>옛날 어느 마을에 놀부와 흥부 형제가 살았습니다. 형 놀부는 무엇이든 제 것으로 만들어야 마음이 놓이는 사람이었습니다. 아우 흥부는 길에서 우는 아이를 보면 그냥 지나치지 못하는 사람이었습니다.</p>
+        <p>아버지는 세상을 떠나며 “둘이 사이좋게 나누어 살아라.” 하고 말했습니다. 하지만 놀부는 집과 논밭을 모두 차지했습니다.</p>
+        <p>“예부터 재산은 맏아들이 맡는 법이다.”</p>
+        <p>마을 사람들은 고개를 갸웃했지만, 나서서 말하는 사람은 없었습니다.</p>
+        <p>눈이 펑펑 내리던 아침, 놀부가 흥부를 불렀습니다.</p>
+        <p>“언제까지 내 밥을 먹을 셈이냐? 오늘 당장 식구들을 데리고 나가거라.”</p>
+        <p>“형님, 이 추위에 어디로 갑니까?”</p>
+        <p>“그걸 왜 나한테 묻느냐?”</p>
+        <p>흥부는 더 말하지 못했습니다. 아내와 아이들의 손을 잡고 눈길로 나섰습니다.</p>
+    </section>
+
+    <section class="scene">
+        <h2>2. 일해도 비어 있는 쌀독</h2>
+        <p>흥부네는 마을 끝에 작은 움막을 지었습니다. 비가 오면 방 안에도 비가 내렸습니다.</p>
+        <p>흥부는 날마다 일을 찾아다녔습니다. 봄에는 남의 논에 모를 심고, 여름에는 남의 밭에서 풀을 뽑았습니다. 아내는 밤늦도록 남의 옷을 꿰맸습니다.</p>
+        <p>하지만 거둔 쌀은 땅 주인의 것이었습니다. 흥부가 받은 품삯은 하루에 보리 한 되뿐이었습니다. 아이 아홉이 한 숟가락씩 뜨면 그릇은 금세 바닥을 보였습니다. 그해에는 가뭄까지 들어 일거리마저 끊겼습니다.</p>
+        <p>“여보, 이렇게 일하는데 왜 쌀독은 늘 비어 있을까요?”</p>
+        <p>아내의 물음에 흥부는 대답을 찾지 못했습니다.</p>
+        <div class="words"><b>품삯</b> 일을 해 주고 받는 돈이나 곡식<br><b>되</b> 곡식의 양을 재는 단위. 한 되는 약 1.8리터</div>
+    </section>
+
+    <section class="scene">
+        <h2>3. 뺨에 붙은 밥풀</h2>
+        <img class="pic" src="/heungbu-rice.webp" width="1536" height="1024" alt="눈 내리는 날 놀부네 부엌 앞에서 흥부가 뺨에 붙은 밥풀을 떼어 손바닥에 모으고, 놀부 아내가 주걱을 든 채 화난 얼굴로 서 있는 모습" loading="lazy">
+        <p>다시 겨울이 왔습니다. 아이들이 이틀째 굶자 흥부는 형의 집을 찾아갔습니다.</p>
+        <p>“형님, 보리 한 되만 꾸어 주십시오. 일해서 꼭 갚겠습니다.”</p>
+        <p>“곳간에 쌀이 넘쳐도 너에게 줄 쌀은 없다!”</p>
+        <p>그때 부엌에서 구수한 밥 냄새가 났습니다. 흥부는 저도 모르게 부엌 쪽으로 걸음을 옮겼습니다. 밥을 푸던 놀부 아내가 버럭 화를 내며 주걱으로 흥부의 뺨을 철썩 때렸습니다.</p>
+        <p>흥부의 뺨에 밥풀이 붙었습니다. 흥부는 밥풀을 하나하나 떼어 손바닥에 모았습니다. 집에서 기다리는 막내가 떠올랐기 때문입니다.</p>
+        <p>집에 돌아온 흥부는 아이들에게 말했습니다.</p>
+        <p>“큰아버지 댁에도 쌀이 떨어졌더구나.”</p>
+        <p>아내는 흥부의 빨간 뺨을 보고도 아무것도 묻지 않았습니다.</p>
+        <div class="words"><b>곳간</b> 곡식이나 물건을 넣어 두는 창고</div>
+    </section>
+
+    <section class="scene">
+        <h2>4. 이상한 일거리</h2>
+        <p>며칠 뒤 흥부는 관아 앞에서 이상한 말을 들었습니다. 죄를 지은 부자가 자기 대신 매를 맞을 사람을 찾는다는 것이었습니다. 삯은 서른 냥이나 되었습니다.</p>
+        <p>‘서른 냥이면 식구들이 겨울을 날 수 있어.’</p>
+        <p>흥부는 아내가 말리는데도 새벽같이 관아로 갔습니다. 그런데 문지기가 손을 내저었습니다.</p>
+        <p>“돌아가시오. 그 부자는 벌을 받지 않게 되었소.”</p>
+        <p>흥부는 빈손으로 돌아왔습니다. 아내는 흥부가 다치지 않아 다행이라며 울었습니다. 흥부는 텅 빈 쌀독을 오래 바라보았습니다.</p>
+        <div class="words"><b>관아</b> 옛날에 고을의 일을 맡아보던 곳<br><b>냥</b> 옛날에 돈을 세던 단위</div>
+    </section>
+
+    <section class="scene">
+        <h2>5. 다리를 다친 제비</h2>
+        <img class="pic" src="/heungbu-swallow.webp" width="1536" height="1024" alt="흥부가 다리에 헝겊을 감은 새끼 제비를 두 손으로 안고, 아이들이 곁에서 벌레를 건네며 지켜보는 모습" loading="lazy">
+        <p>봄이 오자 제비 한 쌍이 흥부네 처마 밑에 집을 지었습니다. 얼마 뒤 둥지에서 새끼들이 짹짹거렸습니다.</p>
+        <p>어느 날 커다란 구렁이가 둥지로 기어올랐습니다. 흥부가 얼른 막대기로 쫓았지만, 놀란 새끼 한 마리가 마당으로 떨어졌습니다. 가느다란 다리가 부러져 있었습니다.</p>
+        <p>흥부는 제비를 두 손으로 감싸 안았습니다.</p>
+        <p>“얼마나 아프냐. 조금만 참으렴.”</p>
+        <p>흥부는 나뭇가지를 얇게 깎아 다리에 대고, 입고 있던 옷을 찢어 감아 주었습니다. 아이들은 날마다 벌레를 잡아 와 먹였습니다.</p>
+        <p>제비는 조금씩 나았습니다. 가을이 되자 흥부네 지붕을 세 바퀴 돌고는 남쪽으로 날아갔습니다.</p>
+        <div class="words"><b>처마</b> 지붕이 벽 밖으로 나온 부분</div>
+    </section>
+
+    <section class="scene">
+        <h2>6. 슬근슬근 박을 타니</h2>
+        <img class="pic" src="/heungbu-gourd.webp" width="1536" height="1024" alt="흥부와 아내가 커다란 박을 톱으로 가르자 하얀 쌀이 쏟아지고, 아이들이 기뻐하는 모습" loading="lazy">
+        <p>이듬해 봄, 그 제비가 돌아왔습니다. 제비는 흥부의 손에 박씨 하나를 톡 떨어뜨렸습니다.</p>
+        <p>흥부는 박씨를 담 밑에 심었습니다. 넝쿨이 쑥쑥 자라 지붕을 덮더니, 가을에는 커다란 박이 세 통이나 열렸습니다.</p>
+        <p>“속은 끓여 먹고, 껍질은 바가지로 만들어 팝시다.”</p>
+        <p>흥부와 아내는 마주 앉아 슬근슬근 톱질을 했습니다. 첫째 박이 쩍 갈라지자 하얀 쌀이 쏟아졌습니다. 둘째 박에서는 비단과 엽전이 나왔습니다. 셋째 박에서는 목수들이 줄줄이 걸어 나와 뚝딱뚝딱 기와집을 지었습니다.</p>
+        <p>흥부는 가마솥 가득 밥을 지었습니다. 그리고 아이들에게 말했습니다.</p>
+        <p>“가서 이웃들을 모셔 오너라. 배고픈 사람이 우리만은 아닐 게다.”</p>
+        <div class="words"><b>박</b> 넝쿨에 열리는 크고 둥근 열매. 껍질로 바가지를 만들어요.<br><b>엽전</b> 옛날에 쓰던, 가운데 구멍이 뚫린 돈</div>
+    </section>
+
+    <section class="scene">
+        <h2>7. 놀부의 꾀</h2>
+        <p>흥부가 부자가 되었다는 소문을 듣고 놀부가 달려왔습니다.</p>
+        <p>“네 이놈, 어디서 훔쳤느냐?”</p>
+        <p>흥부는 제비와 박씨 이야기를 하나도 숨기지 않고 들려주었습니다. 놀부의 눈이 반짝였습니다.</p>
+        <p>이듬해 봄, 놀부네 처마에도 제비가 집을 지었습니다. 놀부는 날마다 둥지만 올려다보았습니다. 그런데 아무리 기다려도 다치는 제비가 없었습니다.</p>
+        <p>참다못한 놀부는 새끼 제비 한 마리를 꺼내 일부러 다리를 부러뜨렸습니다. 그러고는 헝겊으로 둘둘 감으며 말했습니다.</p>
+        <p>“내가 고쳐 주었으니 너도 은혜를 갚아야 한다. 알겠지?”</p>
+        <p>제비는 대답 없이 떨기만 했습니다.</p>
+    </section>
+
+    <section class="scene">
+        <h2>8. 놀부네 박에서 나온 것</h2>
+        <p>다음 해 봄, 그 제비도 박씨 하나를 물고 왔습니다. 가을이 되자 놀부네 지붕에도 커다란 박이 세 통 열렸습니다. 놀부는 신이 나서 톱을 들었습니다.</p>
+        <p>첫째 박에서는 장부를 든 사람들이 나왔습니다.</p>
+        <p>“일을 시키고 주지 않은 품삯을 받으러 왔소!”</p>
+        <p>놀부는 돈을 몽땅 내주어야 했습니다. 아내가 그만하자고 말렸지만 놀부는 고개를 저었습니다.</p>
+        <p>“다음 박에는 틀림없이 보물이 들었을 거요.”</p>
+        <p>둘째 박에서는 도깨비들이 튀어나와 곳간을 텅 비워 버렸습니다. 셋째 박이 갈라지자 냄새나는 누런 똥물이 콸콸 쏟아졌습니다. 똥물은 마당을 채우고, 방을 채우고, 마침내 집까지 무너뜨렸습니다.</p>
+        <div class="words"><b>장부</b> 돈이나 물건이 오고 간 것을 적어 둔 책</div>
+    </section>
+
+    <section class="scene">
+        <h2>9. 다시 만난 형제</h2>
+        <p>놀부는 무너진 집 앞에 주저앉았습니다. 소식을 들은 흥부가 숨을 헐떡이며 뛰어왔습니다.</p>
+        <p>“형님, 다치신 데는 없습니까?”</p>
+        <p>놀부는 고개를 들지 못했습니다.</p>
+        <p>“눈 오는 날 너를 내쫓은 나를, 왜 찾아왔느냐?”</p>
+        <p>흥부는 한참 동안 말이 없었습니다. 눈길과 밥풀과 빈 쌀독이 차례로 떠올랐습니다.</p>
+        <p>“형님, 그날은 정말 추웠습니다.”</p>
+        <p>흥부가 형에게 처음으로 꺼낸 말이었습니다. 놀부의 눈에서 눈물이 뚝 떨어졌습니다.</p>
+        <p>“미안하다. 내가 잘못했다.”</p>
+        <p>흥부는 형을 바라보다가 천천히 손을 내밀었습니다.</p>
+        <p>“우선 저희 집으로 가시지요. 곧 저녁 먹을 때입니다.”</p>
+        <p>두 사람은 해 지는 길을 나란히 걸었습니다. 두 형제가 앞으로 어떻게 살아갈지는 아직 아무도 몰랐습니다.</p>
+    </section>
+
+    <div class="end">
+        <p>이야기를 다 읽었어요.<br>이제 내 생각을 글로 써 볼까요?</p>
+        <a class="go" href="/?book=23">글 쓰러 가기</a>
+    </div>
+</main>
+<script>
+    (function () {
+        var KEY = 'lc_read_big';
+        var btn = document.getElementById('sizeBtn');
+        function apply(big) {
+            document.documentElement.classList.toggle('big', big);
+            btn.textContent = big ? '글자 작게' : '글자 크게';
+        }
+        var big = false;
+        try { big = localStorage.getItem(KEY) === '1'; } catch (e) { /* 저장이 막혀도 읽기는 됩니다 */ }
+        apply(big);
+        btn.onclick = function () {
+            big = !big;
+            apply(big);
+            try { localStorage.setItem(KEY, big ? '1' : '0'); } catch (e) { /* 무시 */ }
+        };
+    })();
+</script>
+</body>
+</html>

@@ -123,6 +123,7 @@
         .btn { display: block; width: 100%; margin-top: 12px; background: var(--orange); color: #fff; font-weight: 800; font-size: 17px; text-align: center; padding: 15px; border-radius: 18px; box-shadow: 0 8px 18px rgba(255,139,94,.35); transition: transform .15s ease, opacity .15s ease; }
         .btn:active { transform: scale(.98); }
         .btn[disabled] { opacity: .6; cursor: default; }
+        .btn[hidden] { display: none; }
         .btn.ghost { background: var(--card); color: var(--ink); box-shadow: none; }
         .msg { min-height: 22px; margin-top: 10px; font-size: 14px; text-align: center; color: #D4502B; font-weight: 600; }
         .tip { margin-top: 10px; font-size: 12px; color: var(--sub); line-height: 1.5; background: var(--card); padding: 10px 12px; border-radius: 12px; display: flex; gap: 8px; align-items: center; }
@@ -306,6 +307,7 @@
                 <div class="q" id="questionText"></div>
             </div>
             <div class="helpbox" id="helpBox" hidden><svg viewBox="0 0 24 24"><use href="#i-bulb"/></svg><div><b>이번 글에서 한 가지 더</b><span id="helpText"></span></div></div>
+            <button class="btn ghost" id="readBtn" onclick="goRead()" hidden>책 읽으러 가기</button>
             <textarea id="textInput" maxlength="1500" placeholder="읽은 이야기를 떠올리며 내 생각을 써 보세요." oninput="updateCount()"></textarea>
             <div class="count"><span>책 문장을 그대로 옮기지 말고 내 말로 써요</span><span id="countText">0 / 1500</span></div>
             <button class="btn" id="submitBtn" onclick="submitEssay(event)">제출하기</button>
