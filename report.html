@@ -46,7 +46,8 @@
         .note { font-size: 12.5px; color: var(--sub); margin-top: 10px; }
         .school { font-size: 14.5px; line-height: 1.7; word-break: keep-all; }
         .school + .school { margin-top: 10px; }
-        .school small { display: block; font-size: 12px; color: var(--sub); }
+        .school q { display: block; quotes: none; background: var(--bg); border-radius: 12px; padding: 10px 12px; margin-top: 6px; font-weight: 600; }
+        .quote mark { background: #FFE58A; color: inherit; border-radius: 4px; padding: 1px 3px; }
         .chartbox { position: relative; margin-top: 6px; }
         .chartbox svg { width: 100%; height: auto; display: block; overflow: visible; }
         .tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; line-height: 1.5; padding: 7px 10px; border-radius: 8px; white-space: nowrap; opacity: 0; transition: opacity .1s; transform: translate(-50%, -112%); }
@@ -86,6 +87,7 @@
 
     <div class="wrap" id="root"><div class="state">리포트를 불러오는 중...</div></div>
 
+    <script src="diff.js"></script>
     <script>
         const API_BASE = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://127.0.0.1:5000' : '';
         const DIMS = [['vocabulary', '어휘', 'd-v'], ['grammar', '문법', 'd-g'], ['logic', '논리', 'd-l'], ['empathy', '공감', 'd-e']];
@@ -143,6 +145,7 @@
                 return g > 0 ? `<em class="up">첫 글보다 +${g}</em>` : g < 0 ? `<em>첫 글보다 ${g}</em>` : '<em>첫 글과 같아요</em>';
             };
             const h = r.highlight;
+            const revised = h ? markChanges(h.answer, h.revised_text) : null;
             const byAI = h && h.reviewed === false;   // 예전 리포트에는 reviewed 가 없고, 모두 선생님이 승인한 글이에요.
             document.title = `${r.student_code} ${r.month_label} 리포트 - AI 문해력 논술 코칭`;
             document.getElementById('root').innerHTML = `
@@ -170,8 +173,8 @@
                     </section>
                     ${(r.school_links || []).length ? `<section class="card">
                         <h2>${icon('i-pen')}학교 국어와 이어지는 점</h2>
-                        ${r.school_links.map(l => `<p class="school">${esc(l.text)}<small>성취기준 [${esc(l.code)}]</small></p>`).join('')}
-                        <p class="note">성취기준은 교육부가 정한 학교 국어의 목표이고, 1~5점은 이 앱이 만든 기준이에요.</p>
+                        ${r.school_links.map(l => `<p class="school">${esc(l.text)}${l.goal ? `<q>${esc(l.goal)}</q>` : ''}</p>`).join('')}
+                        <p class="note">회색 칸은 교육부가 정한 초등 국어의 목표(성취기준)이고, 1~5점은 이 앱이 만든 기준이에요.</p>
                     </section>` : ''}
                     ${(r.essays || []).length >= 2 ? `<section class="card">
                         <h2>${icon('i-chart')}글마다 평균 점수 변화</h2>
@@ -187,7 +190,7 @@
                         <div class="quote">${esc(h.answer)}</div>
                         <div class="label">${icon('i-mail')}${byAI ? 'AI 선생님' : '선생님'} 첨삭 피드백</div>
                         <div class="quote teacher">${esc(h.teacher_feedback)}</div>
-                        ${h.revised_text ? `<div class="label">${icon('i-sparkle')}${byAI ? 'AI 선생님이' : '선생님과 함께'} 다듬은 글</div><div class="quote">${esc(h.revised_text)}</div>` : ''}
+                        ${h.revised_text ? `<div class="label">${icon('i-sparkle')}${byAI ? 'AI 선생님이' : '선생님과 함께'} 다듬은 글</div><div class="quote">${revised.html}</div><p class="note">${revised.note.replace('내가', '아이가')}</p>` : ''}
                     </section>` : ''}
                     ${r.teacher_comment ? `<section class="card"><h2>${icon('i-mail')}${commentTitle}</h2><div class="comment">${esc(r.teacher_comment)}</div>${commentNote ? `<p class="note">${commentNote}</p>` : ''}</section>` : ''}
                     <div style="text-align:center"><button class="print" onclick="window.print()">${icon('i-print')}인쇄 / PDF로 저장</button></div>

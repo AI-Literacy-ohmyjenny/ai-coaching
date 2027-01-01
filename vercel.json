@@ -18,6 +18,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "diff.js",
+      "use": "@vercel/static"
+    },
+    {
       "src": "report.html",
       "use": "@vercel/static"
     },
@@ -84,6 +88,10 @@
     {
       "src": "/script.js",
       "dest": "/script.js"
+    },
+    {
+      "src": "/diff.js",
+      "dest": "/diff.js"
     },
     {
       "src": "/report.html",
