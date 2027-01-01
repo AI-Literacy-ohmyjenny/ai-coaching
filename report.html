@@ -44,6 +44,9 @@
         .d-v { background: var(--orange-soft); color: #B5502A; } .d-g { background: var(--peri-soft); color: #4D52B8; }
         .d-l { background: var(--mint-soft); color: var(--deep); } .d-e { background: var(--sand-soft); color: #8A5F0F; }
         .note { font-size: 12.5px; color: var(--sub); margin-top: 10px; }
+        .school { font-size: 14.5px; line-height: 1.7; word-break: keep-all; }
+        .school + .school { margin-top: 10px; }
+        .school small { display: block; font-size: 12px; color: var(--sub); }
         .chartbox { position: relative; margin-top: 6px; }
         .chartbox svg { width: 100%; height: auto; display: block; overflow: visible; }
         .tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; line-height: 1.5; padding: 7px 10px; border-radius: 8px; white-space: nowrap; opacity: 0; transition: opacity .1s; transform: translate(-50%, -112%); }
@@ -90,6 +93,9 @@
         const esc = t => { const d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; };
         const day = iso => iso ? new Date(iso).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) : '';
 
+        // 예전에 발행한 리포트에는 comparable 표시가 없으므로 모두 견줄 수 있는 글로 봅니다.
+        const canCompare = e => e.comparable !== false;
+
         function chart(essays) {
             if (essays.length < 2) return '';
             const W = 560, H = 190, L = 28, R = 12, T = 14, B = 28;
@@ -121,7 +127,10 @@
 
         function render(r) {
             const s = r.summary || {};
+            const scored = (r.essays || []).filter(canCompare);
+            const mixed = scored.length < (r.essays || []).length;
             const growth = k => {
+                if (scored.length < 2) return '';
                 const g = (s.growth || {})[k] || 0;
                 return g > 0 ? `<em class="up">첫 글보다 +${g}</em>` : g < 0 ? `<em>첫 글보다 ${g}</em>` : '<em>첫 글과 같아요</em>';
             };
@@ -146,13 +155,19 @@
                     <section class="card">
                         <h2>${icon('i-target')}영역별 평균 점수 (5점 만점)</h2>
                         <div class="dims">${DIMS.map(([k, l, c]) => `<div class="dim ${c}"><b>${(s.avg || {})[k] ?? '-'}</b><span>${l}</span>${growth(k)}</div>`).join('')}</div>
-                        <p class="note">3점이 5학년 평균 수준이에요. 점수는 학부모님께만 보여 드리고, 아이 화면에는 보여 주지 않아요.</p>
+                        <p class="note">${r.rubric_version >= 2 ? '학년과 상관없이 글에 나타난 모습으로 매긴 점수예요. 3점은 생각과 알맞은 이유가 있는 글이에요.' : '3점이 5학년 평균 수준이에요.'} 점수는 학부모님께만 보여 드리고, 아이 화면에는 보여 주지 않아요.</p>
                     </section>
+                    ${(r.school_links || []).length ? `<section class="card">
+                        <h2>${icon('i-pen')}학교 국어와 이어지는 점</h2>
+                        ${r.school_links.map(l => `<p class="school">${esc(l.text)}<small>성취기준 [${esc(l.code)}]</small></p>`).join('')}
+                        <p class="note">성취기준은 교육부가 정한 학교 국어의 목표이고, 1~5점은 이 앱이 만든 기준이에요.</p>
+                    </section>` : ''}
                     ${(r.essays || []).length >= 2 ? `<section class="card">
                         <h2>${icon('i-chart')}글마다 평균 점수 변화</h2>
-                        ${chart(r.essays)}
+                        ${chart(scored)}
                         <table><thead><tr><th>날짜</th><th>책</th>${DIMS.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead>
-                        <tbody>${r.essays.map(e => `<tr><td>${day(e.submitted_at)}</td><td>${esc(e.book)}</td>${DIMS.map(([k]) => `<td>${e.scores[k]}</td>`).join('')}</tr>`).join('')}</tbody></table>
+                        <tbody>${r.essays.map(e => `<tr><td>${day(e.submitted_at)}</td><td>${esc(e.book)}</td>${DIMS.map(([k]) => `<td>${canCompare(e) ? e.scores[k] : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>
+                        ${mixed ? '<p class="note">–는 예전 기준으로 평가했거나 글이 아주 짧아서 점수를 견주지 않은 글이에요.</p>' : ''}
                     </section>` : ''}
                     ${h ? `<section class="card">
                         <h2>${icon('i-star')}이번 달 가장 빛난 글 · ${esc(h.book)}</h2>

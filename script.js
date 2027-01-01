@@ -2,6 +2,7 @@
  * AI 문해력 논술 코칭 - 학생 화면 로직
  *
  * - 책 목록(제목+질문)은 서버(/api/books)에서 받아옵니다.
+ * - 질문은 아이의 글 단계에 맞춰 서버가 골라 줍니다. 단계 번호는 아이 화면에 보여 주지 않습니다.
  * - PoC: 테스트 회원 번호(학생1~학생9)를 골라 글을 냅니다. 이 번호로 서버에서 내 결과를 다시 받아 옵니다.
  * - 제출 직후에는 AI의 잘한 점·고칠 점·질문만 보여 주고, 점수와 AI 수정본은 보여 주지 않습니다.
  * - 선생님이 승인하면 첨삭 피드백과 다듬은 글이 도착하고, 앱 안 알림이 뜹니다.
@@ -58,6 +59,8 @@ const state = {
     byId: {},
     chapterNo: null,
     currentBook: null,
+    help: null,        // 이번 글 도움말 { id, text }
+    currentHelp: null, // 지금 글쓰기 화면에 보여 준 도움말
     prevView: 'v-home',
     results: [],
     resultsLoaded: false,
@@ -210,6 +213,7 @@ function pickCode(code) {
     if (changed) { ssSet(KEY_DRAFT, null); lsDel(KEY_SEEN); lsDel(KEY_NOTIFIED); state.results = []; state.resultsLoaded = false; }
     closeCode();
     renderProfile();
+    if (changed) loadBooks().then(refreshQuestion);
     startPolling();
     const after = state.afterCodePick;
     state.afterCodePick = null;
@@ -288,6 +292,7 @@ function show(viewId) {
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === viewId));
     if (viewId === 'v-reports') loadReports();
     if (viewId === 'v-me' || viewId === 'v-home') renderProfile();
+    if (viewId === 'v-home') loadBooks(); // 글을 낸 뒤에는 다음 질문이 달라질 수 있어요
     window.scrollTo(0, 0);
 }
 
@@ -297,10 +302,13 @@ function show(viewId) {
 async function loadBooks() {
     const grid = document.getElementById('chapterGrid');
     try {
-        const response = await fetch(`${window.API_BASE}/api/books`);
+        const code = getCode();
+        const response = await fetch(`${window.API_BASE}/api/books${code ? '?code=' + encodeURIComponent(code) : ''}`, { cache: 'no-store' });
         if (!response.ok) throw new Error('책 목록을 불러오지 못했습니다.');
         const data = await response.json();
+        if (code !== getCode()) return; // 기다리는 사이 번호를 바꾼 경우 (새 번호로 다시 불러와요)
         state.books = data.books || [];
+        state.help = data.help || null;
         state.byId = {};
         state.books.forEach(b => { state.byId[b.id] = b; });
 
@@ -313,6 +321,7 @@ async function loadBooks() {
         }).join('');
         grid.innerHTML = html + '<div class="chip k6">더 많은 이야기가<br>곧 열려요</div>';
     } catch (e) {
+        if (state.books.length) return; // 이미 불러온 목록이 있으면 그대로 써요
         grid.innerHTML = '<div class="empty" style="grid-column:1/-1;padding:30px 0;">책 목록을 불러오지 못했어요.<br>새로고침 해 주세요.</div>';
     }
 }
@@ -335,12 +344,21 @@ function openBook(id) {
     state.currentBook = book;
     document.getElementById('writeTitle').textContent = book.title;
     document.getElementById('questionText').textContent = book.question;
+    state.currentHelp = state.help;
+    document.getElementById('helpBox').hidden = !state.currentHelp;
+    document.getElementById('helpText').textContent = state.currentHelp ? state.currentHelp.text : '';
     const draft = ssGet(KEY_DRAFT);
     document.getElementById('textInput').value = draft && draft.id === book.id ? draft.text : '';
     document.getElementById('readBtn').hidden = !READING_PAGES[book.id];
     document.getElementById('result').textContent = '';
     updateCount();
     show('v-write');
+}
+
+// 글쓰기 화면에서 번호를 고르면, 아직 쓴 글이 없을 때만 그 번호에 맞는 질문으로 바꿉니다.
+function refreshQuestion() {
+    const writing = document.getElementById('v-write').classList.contains('active');
+    if (writing && state.currentBook && !document.getElementById('textInput').value.trim()) openBook(state.currentBook.id);
 }
 
 // 책 읽기 페이지로 이동 (쓰던 글은 돌아왔을 때 다시 보여 줍니다)
@@ -392,7 +410,10 @@ async function submitEssay(event) {
         const response = await fetch(`${window.API_BASE}/submit`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text, book_id: Number(book.id), student_code: code })
+            body: JSON.stringify({
+                text, book_id: Number(book.id), student_code: code,
+                question_level: book.question_level, help_id: state.currentHelp ? state.currentHelp.id : null
+            })
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.error || '제출 중 오류가 발생했습니다.');
