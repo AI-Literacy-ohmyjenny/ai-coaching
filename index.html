@@ -75,6 +75,14 @@
         .sheet h3 { font-size: 20px; font-weight: 800; letter-spacing: -.3px; }
         .sheet .sub { font-size: 13px; color: var(--sub); margin: 2px 0 14px; }
 
+        /* 처음 온 사람에게 보여 주는 책 */
+        .feat { display: flex; flex-direction: column; gap: 12px; background: #FFF6EA; border: 2px solid var(--sand); border-radius: 22px; padding: 14px; margin-bottom: 22px; }
+        .feat img { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 14px; flex: none; }
+        .feat small { display: block; color: #8A5A12; font-weight: 700; font-size: 13px; }
+        .feat h3 { margin: 4px 0 2px; }
+        .feat p { font-size: 13px; color: #4d5a54; word-break: keep-all; }
+        .feat .btn { margin-top: 10px; padding: 12px; font-size: 16px; text-decoration: none; }
+
         .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .chip { border-radius: 20px; padding: 13px 14px; color: #fff; min-height: 92px; position: relative; overflow: hidden; font-weight: 800; font-size: 15.5px; line-height: 1.3; display: flex; flex-direction: column; justify-content: flex-end; transition: transform .15s ease; }
         .chip:active { transform: scale(.97); }
@@ -103,6 +111,7 @@
         .bookrow .no { width: 38px; height: 38px; border-radius: 12px; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; flex: none; }
         .bookrow b { display: block; font-size: 16px; }
         .bookrow span { word-break: keep-all; display: -webkit-box; font-size: 12.5px; color: var(--sub); line-height: 1.45; margin-top: 2px; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .bookrow .readable { display: inline-block; margin-top: 6px; background: #FFE9C7; color: #7A4B00; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
 
         /* 글쓰기 */
         .qcard { background: #EAF7F1; border-radius: 20px; padding: 15px 16px; border: 1.5px solid #CBEBDD; }
@@ -256,6 +265,12 @@
             .sheet { padding: 28px 36px 8px; }
             .sheet h3 { font-size: 24px; }
             .sheet .sub { font-size: 15px; margin-bottom: 18px; }
+            .feat { flex-direction: row; align-items: center; gap: 28px; padding: 20px; margin-bottom: 26px; }
+            .feat img { width: 340px; aspect-ratio: 16 / 10; }
+            .feat > div { flex: 1; }
+            .feat small, .feat p { font-size: 16px; }
+            .feat h3 { font-size: 28px; }
+            .feat .btn { max-width: 300px; font-size: 18px; }
             .chips { grid-template-columns: repeat(3, 1fr); gap: 16px; }
             .chip { min-height: 136px; padding: 18px 20px; font-size: 19px; }
             .chip small { font-size: 14px; }
@@ -359,6 +374,15 @@
             </svg>
         </div>
         <div class="sheet">
+            <div class="feat">
+                <img src="/heungbu-cover.webp" alt="흥부와 담 너머로 바라보는 놀부">
+                <div>
+                    <small>처음이라면 이 책부터 읽어 보세요</small>
+                    <h3>흥부전</h3>
+                    <p>여기서 바로 읽고, 글도 써 볼 수 있어요.</p>
+                    <a class="btn" href="/heungbu.html">책 읽으러 가기</a>
+                </div>
+            </div>
             <h3>읽은 책 고르기</h3>
             <div class="sub">이야기 모음을 고른 뒤 책을 골라 보세요</div>
             <div class="chips" id="chapterGrid"><div class="empty" style="grid-column:1/-1;padding:30px 0;">책 목록을 불러오는 중...</div></div>

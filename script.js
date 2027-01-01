@@ -28,7 +28,7 @@ const KEY_NOTIFIED = 'lc_notified_feedback';  // 이미 알림을 띄운 피드�
 const STUDENT_CODES = ['학생1', '학생2', '학생3', '학생4', '학생5', '학생6', '학생7', '학생8', '학생9'];
 const POLL_MS = 15000;
 const KEY_DRAFT = 'lc_draft'; // 책을 읽으러 간 사이 쓰던 글 (이 탭에서만 잠깐 보관)
-// 화면에서 읽을 수 있는 책 (책 번호: 읽기 페이지). 여기 있는 책에만 '책 읽으러 가기' 버튼이 보입니다.
+// 화면에서 읽을 수 있는 책 (책 번호: 읽기 페이지). 여기 있는 책에만 '책 읽으러 가기' 버튼과 '여기서 읽을 수 있어요' 표시가 보입니다.
 const READING_PAGES = { 23: '/heungbu.html' };
 
 // ---------------------------------------------------------------
@@ -333,7 +333,7 @@ function openChapter(n) {
     document.getElementById('bookList').innerHTML = state.books.filter(b => chapterNo(b) === n).map(b =>
         `<button class="bookrow" onclick="openBook(${b.id})">
             <div class="no" style="background:${ch.color}">${b.id}</div>
-            <div><b>${escapeHtml(b.title)}</b><span>${escapeHtml(b.question)}</span></div>
+            <div><b>${escapeHtml(b.title)}</b><span>${escapeHtml(b.question)}</span>${READING_PAGES[b.id] ? '<small class="readable">여기서 읽을 수 있어요</small>' : ''}</div>
         </button>`).join('');
     show('v-books');
 }
