@@ -26,6 +26,18 @@
       "use": "@vercel/static"
     },
     {
+      "src": "heungbu-cover.webp",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "heungbu-swallow.webp",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "heungbu-gourd.webp",
+      "use": "@vercel/static"
+    },
+    {
       "src": "manifest.webmanifest",
       "use": "@vercel/static"
     },
@@ -76,6 +88,18 @@
     {
       "src": "/heungbu.html",
       "dest": "/heungbu.html"
+    },
+    {
+      "src": "/heungbu-cover.webp",
+      "dest": "/heungbu-cover.webp"
+    },
+    {
+      "src": "/heungbu-swallow.webp",
+      "dest": "/heungbu-swallow.webp"
+    },
+    {
+      "src": "/heungbu-gourd.webp",
+      "dest": "/heungbu-gourd.webp"
     },
     {
       "src": "/manifest.webmanifest",
