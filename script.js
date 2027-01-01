@@ -26,6 +26,9 @@ const KEY_SEEN = 'lc_seen_feedback';         // 학생이 열어 본 피드백
 const KEY_NOTIFIED = 'lc_notified_feedback';  // 이미 알림을 띄운 피드백 (같은 알림을 되풀이하지 않기)
 const STUDENT_CODES = ['학생1', '학생2', '학생3', '학생4', '학생5', '학생6', '학생7', '학생8', '학생9'];
 const POLL_MS = 15000;
+const KEY_DRAFT = 'lc_draft'; // 책을 읽으러 간 사이 쓰던 글 (이 탭에서만 잠깐 보관)
+// 화면에서 읽을 수 있는 책 (책 번호: 읽기 페이지). 여기 있는 책에만 '책 읽으러 가기' 버튼이 보입니다.
+const READING_PAGES = { 23: '/heungbu.html' };
 
 // ---------------------------------------------------------------
 // 화면 구성 데이터
@@ -204,7 +207,7 @@ function closeCode() { document.getElementById('codeOverlay').classList.remove('
 function pickCode(code) {
     const changed = getCode() !== code;
     lsSet(KEY_CODE, code);
-    if (changed) { lsDel(KEY_SEEN); lsDel(KEY_NOTIFIED); state.results = []; state.resultsLoaded = false; }
+    if (changed) { ssSet(KEY_DRAFT, null); lsDel(KEY_SEEN); lsDel(KEY_NOTIFIED); state.results = []; state.resultsLoaded = false; }
     closeCode();
     renderProfile();
     startPolling();
@@ -264,6 +267,7 @@ function resetNick() {
     lsDel(KEY_CODE);
     lsDel(KEY_SEEN);
     lsDel(KEY_NOTIFIED);
+    ssSet(KEY_DRAFT, null);
     try { sessionStorage.removeItem(KEY_RESULTS); } catch (e) { /* 무시 */ }
     state.results = [];
     state.resultsLoaded = false;
@@ -331,10 +335,29 @@ function openBook(id) {
     state.currentBook = book;
     document.getElementById('writeTitle').textContent = book.title;
     document.getElementById('questionText').textContent = book.question;
-    document.getElementById('textInput').value = '';
+    const draft = ssGet(KEY_DRAFT);
+    document.getElementById('textInput').value = draft && draft.id === book.id ? draft.text : '';
+    document.getElementById('readBtn').hidden = !READING_PAGES[book.id];
     document.getElementById('result').textContent = '';
     updateCount();
     show('v-write');
+}
+
+// 책 읽기 페이지로 이동 (쓰던 글은 돌아왔을 때 다시 보여 줍니다)
+function goRead() {
+    const book = state.currentBook;
+    if (!book || !READING_PAGES[book.id]) return;
+    ssSet(KEY_DRAFT, { id: book.id, text: document.getElementById('textInput').value });
+    location.href = READING_PAGES[book.id];
+}
+
+// 읽기 페이지의 '글 쓰러 가기'(/?book=번호)로 들어오면 그 책의 글쓰기 화면을 엽니다.
+function openBookFromUrl() {
+    const book = state.byId[new URLSearchParams(location.search).get('book')];
+    if (!book) return;
+    history.replaceState(null, '', location.pathname);
+    openChapter(chapterNo(book));
+    openBook(book.id);
 }
 
 function backFromWrite() { show(state.chapterNo ? 'v-books' : 'v-home'); }
@@ -380,6 +403,7 @@ async function submitEssay(event) {
         }
         const progress = recordWritten();
         textInput.value = '';
+        ssSet(KEY_DRAFT, null);
         resultDiv.textContent = '';
         renderProfile();
         state.prevView = 'v-home';
@@ -580,7 +604,7 @@ function renderReports() {
 window.addEventListener('DOMContentLoaded', () => {
     try { sessionStorage.removeItem(KEY_RESULTS); } catch (e) { /* 무시 */ }
     renderProfile();
-    loadBooks();
+    loadBooks().then(openBookFromUrl);
     if (!getNick()) openNick(false);
     else if (!getCode()) openCode(false);
     startPolling();

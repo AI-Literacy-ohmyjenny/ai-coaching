@@ -22,6 +22,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "heungbu.html",
+      "use": "@vercel/static"
+    },
+    {
       "src": "manifest.webmanifest",
       "use": "@vercel/static"
     },
@@ -68,6 +72,10 @@
     {
       "src": "/report.html",
       "dest": "/report.html"
+    },
+    {
+      "src": "/heungbu.html",
+      "dest": "/heungbu.html"
     },
     {
       "src": "/manifest.webmanifest",
