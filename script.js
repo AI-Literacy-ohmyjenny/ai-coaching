@@ -5,7 +5,8 @@
  * - 질문은 아이의 글 단계에 맞춰 서버가 골라 줍니다. 단계 번호는 아이 화면에 보여 주지 않습니다.
  * - PoC: 테스트 회원 번호(학생1~학생9)를 골라 글을 냅니다. 이 번호로 서버에서 내 결과를 다시 받아 옵니다.
  * - 제출 직후에는 AI의 잘한 점·고칠 점·질문만 보여 주고, 점수와 AI 수정본은 보여 주지 않습니다.
- * - 선생님이 승인하면 첨삭 피드백과 다듬은 글이 도착하고, 앱 안 알림이 뜹니다.
+ * - 글을 내면 AI 선생님의 피드백과 다듬은 글이 바로 나옵니다.
+ * - 선생님이 나중에 고쳐 보내면 그 글로 바뀌고, 앱 안 알림이 뜹니다.
  * - 별명, 연속 일수, 쓴 글 수, 번호는 이 기기(localStorage)에만 저장합니다.
  * - API_BASE는 index.html의 인라인 스크립트에서 window.API_BASE로 주입됩니다.
  */
@@ -472,11 +473,12 @@ function renderResult(r, progress) {
         html += fbCard('p', 'i-sparkle', '선생님과 함께 다듬은 글', t.revised_text);
         html += fbCard('o', 'i-star', '수업 시간 한마디', t.lesson_feedback);
     } else {
-        html += `<div class="status wait">${icon('i-clock', '')}<div><b>선생님이 읽고 있어요</b><span>선생님이 확인하면 첨삭 피드백과 다듬은 글을 보내 줘요. 도착하면 알려 줄게요.</span></div></div>`;
+        html += `<div class="status done">${icon('i-sparkle', '')}<div><b>AI 선생님 피드백이 나왔어요</b><span>먼저 피드백을 읽고, 내 글에서 고칠 곳을 찾아보세요.</span></div></div>`;
         html += fbCard('g', 'i-star', 'AI 선생님: 잘한 점', sec.praise);
         html += fbCard('o', 'i-pen', 'AI 선생님: 이렇게 고쳐 보면 좋아요', sec.improve);
         html += fbCard('p', 'i-bulb', 'AI 선생님: 생각을 넓히는 질문', sec.question);
         if (!sec.praise && !sec.improve && !sec.question) html += fbCard('g', 'i-star', 'AI 선생님의 피드백', ai.feedback);
+        html += fbCard('p', 'i-sparkle', 'AI 선생님이 다듬은 글', ai.revised_text);
     }
     html += fbCard('o', 'i-lock', '개인정보 알림', ai.privacy_note);
     html += fbCard('n', 'i-doc', '내가 쓴 글', r.student_answer);
@@ -585,7 +587,7 @@ async function loadReports() {
     const list = document.getElementById('reportsList');
     const code = getCode();
     if (!code) {
-        list.innerHTML = `<div class="empty">테스트 회원 번호를 고르면<br>내가 낸 글과 선생님 피드백을 볼 수 있어요.
+        list.innerHTML = `<div class="empty">테스트 회원 번호를 고르면<br>내가 낸 글과 피드백을 볼 수 있어요.
             <button class="btn" style="margin-top:16px" onclick="openCode(true, loadReports)">번호 고르기</button></div>`;
         return;
     }
@@ -610,7 +612,7 @@ function renderReports() {
         const isNew = done && !seen.includes(r.process_id);
         const chip = done
             ? `<span class="st done">${isNew ? '새 피드백 도착' : '선생님 피드백 도착'}</span>`
-            : '<span class="st wait">선생님이 읽는 중</span>';
+            : '<span class="st done">AI 선생님 피드백</span>';
         return `<button class="rcard${isNew ? ' new' : ''}" onclick="openResultById('${r.process_id}')">
             <div class="meta"><span>${escapeHtml(fmtWhen(r.submitted_at))}</span>${chip}</div>
             <b>${escapeHtml(r.book_title || '내 글')}</b>

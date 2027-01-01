@@ -125,7 +125,15 @@
             });
         }
 
+        // 한마디를 누가 썼는지 알려 줍니다. 예전에 발행한 리포트에는 comment_author 가 없어 예전 모습 그대로 보입니다.
+        const COMMENT_BY = {
+            ai: ['AI 선생님 한마디', 'AI가 이번 달에 쓴 글을 읽고 쓴 한마디예요.'],
+            ai_edited: ['AI 선생님 한마디', 'AI가 쓰고 선생님이 읽고 고친 한마디예요.'],
+            auto: ['이번 달 한마디', '이번 달 기록으로 자동으로 만든 한마디예요.'],
+        };
+
         function render(r) {
+            const [commentTitle, commentNote] = COMMENT_BY[r.comment_author] || ['선생님 한마디', ''];
             const s = r.summary || {};
             const scored = (r.essays || []).filter(canCompare);
             const mixed = scored.length < (r.essays || []).length;
@@ -135,12 +143,13 @@
                 return g > 0 ? `<em class="up">첫 글보다 +${g}</em>` : g < 0 ? `<em>첫 글보다 ${g}</em>` : '<em>첫 글과 같아요</em>';
             };
             const h = r.highlight;
+            const byAI = h && h.reviewed === false;   // 예전 리포트에는 reviewed 가 없고, 모두 선생님이 승인한 글이에요.
             document.title = `${r.student_code} ${r.month_label} 리포트 - AI 문해력 논술 코칭`;
             document.getElementById('root').innerHTML = `
                 <header class="hero">
                     <div class="brand">${icon('i-book')}AI 문해력 논술 코칭 · 학부모 월간 리포트</div>
                     <h1>${esc(r.student_code)}의 ${esc(r.month_label)}<br>글쓰기 리포트</h1>
-                    <p>${new Date(r.published_at).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })} 발행 · 담임 선생님</p>
+                    <p>${new Date(r.published_at).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })} 발행${commentNote ? '' : ' · 담임 선생님'}</p>
                     ${r.demo ? '<span class="demo">시연용 예시 데이터가 포함된 리포트예요</span>' : ''}
                 </header>
                 <main class="content">
@@ -148,7 +157,9 @@
                         <h2>${icon('i-book')}이번 달 글쓰기</h2>
                         <div class="kpis">
                             <div class="kpi"><b>${s.essay_count || 0}</b><small>편</small><span>쓴 글</span></div>
-                            <div class="kpi"><b>${s.approved_count || 0}</b><small>편</small><span>선생님 첨삭 완료</span></div>
+                            ${r.comment_author && !s.approved_count
+                                ? `<div class="kpi"><b>${s.essay_count || 0}</b><small>편</small><span>AI 선생님 첨삭</span></div>`
+                                : `<div class="kpi"><b>${s.approved_count || 0}</b><small>편</small><span>선생님 첨삭 완료</span></div>`}
                         </div>
                         ${(s.books || []).length ? `<div class="books">${s.books.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : ''}
                     </section>
@@ -174,11 +185,11 @@
                         <div class="q">질문: ${esc(h.question)}</div>
                         <div class="label">${icon('i-pen')}아이가 쓴 글</div>
                         <div class="quote">${esc(h.answer)}</div>
-                        <div class="label">${icon('i-mail')}선생님 첨삭 피드백</div>
+                        <div class="label">${icon('i-mail')}${byAI ? 'AI 선생님' : '선생님'} 첨삭 피드백</div>
                         <div class="quote teacher">${esc(h.teacher_feedback)}</div>
-                        ${h.revised_text ? `<div class="label">${icon('i-sparkle')}선생님과 함께 다듬은 글</div><div class="quote">${esc(h.revised_text)}</div>` : ''}
+                        ${h.revised_text ? `<div class="label">${icon('i-sparkle')}${byAI ? 'AI 선생님이' : '선생님과 함께'} 다듬은 글</div><div class="quote">${esc(h.revised_text)}</div>` : ''}
                     </section>` : ''}
-                    ${r.teacher_comment ? `<section class="card"><h2>${icon('i-mail')}선생님 한마디</h2><div class="comment">${esc(r.teacher_comment)}</div></section>` : ''}
+                    ${r.teacher_comment ? `<section class="card"><h2>${icon('i-mail')}${commentTitle}</h2><div class="comment">${esc(r.teacher_comment)}</div>${commentNote ? `<p class="note">${commentNote}</p>` : ''}</section>` : ''}
                     <div style="text-align:center"><button class="print" onclick="window.print()">${icon('i-print')}인쇄 / PDF로 저장</button></div>
                     <p class="foot">이 링크를 받은 분만 볼 수 있는 리포트예요. 다른 사람에게 전달하지 말아 주세요.<br>발표용 시연(PoC) 버전입니다.</p>
                 </main>`;

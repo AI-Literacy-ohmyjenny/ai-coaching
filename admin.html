@@ -287,7 +287,7 @@
             <div class="logo"><svg class="ico"><use href="#i-chart"/></svg></div>
             <div>
                 <h1>교사 관리자</h1>
-                <p>학생 글과 AI 피드백을 검수하고 승인해요</p>
+                <p>AI가 보낸 피드백을 보고, 필요하면 고쳐요</p>
             </div>
             <div class="spacer"></div>
             <button class="btn-ghost" onclick="loadEssays()"><svg class="ico"><use href="#i-refresh"/></svg>새로고침</button>
@@ -302,11 +302,11 @@
                 <div class="tile-num"><span id="countAll">0</span><small>건</small></div>
             </button>
             <button class="tile filter" id="filterDrafted" onclick="filterEssays('ai_drafted')">
-                <div class="tile-label"><span class="dot" style="background:var(--sand)"></span>검수 대기</div>
+                <div class="tile-label"><span class="dot" style="background:var(--sand)"></span>AI가 보냄</div>
                 <div class="tile-num"><span id="countDrafted">0</span><small>건</small></div>
             </button>
             <button class="tile filter" id="filterCompleted" onclick="filterEssays('completed')">
-                <div class="tile-label"><span class="dot" style="background:var(--mint)"></span>검수 완료</div>
+                <div class="tile-label"><span class="dot" style="background:var(--mint)"></span>선생님 확인</div>
                 <div class="tile-num"><span id="countCompleted">0</span><small>건</small></div>
             </button>
             <div class="tile avgs">
@@ -348,7 +348,7 @@
         <div class="modal-box">
             <div class="modal-head">
                 <div>
-                    <h3 id="reviewTitle">검수하기</h3>
+                    <h3 id="reviewTitle">보고 고치기</h3>
                     <div class="q" id="reviewQuestion"></div>
                 </div>
                 <div class="spacer"></div>
@@ -359,7 +359,7 @@
                 <span class="when" id="reviewWhen"></span>
                 <div class="actions">
                     <button class="btn btn-soft" onclick="closeReviewModal()">닫기</button>
-                    <button class="btn btn-primary btn-approve" onclick="approveAndSend()"><svg class="ico"><use href="#i-send"/></svg>승인하고 학생에게 보내기</button>
+                    <button class="btn btn-primary btn-approve" onclick="approveAndSend()"><svg class="ico"><use href="#i-send"/></svg>선생님 확인으로 보내기</button>
                 </div>
             </div>
         </div>
@@ -551,7 +551,7 @@
             }
         }
 
-        const FILTER_TITLES = { all: '전체 글', ai_drafted: '검수 대기', completed: '검수 완료' };
+        const FILTER_TITLES = { all: '전체 글', ai_drafted: 'AI가 보낸 글', completed: '선생님이 확인한 글' };
         const FILTER_IDS = { all: 'filterAll', ai_drafted: 'filterDrafted', completed: 'filterCompleted' };
 
         function filterEssays(status) {
@@ -588,8 +588,8 @@
 
             const tags = [];
             tags.push(status === 'completed'
-                ? `<span class="tag t-done">${icon('i-check')}검수 완료</span>`
-                : `<span class="tag t-wait">${icon('i-clock')}검수 대기</span>`);
+                ? `<span class="tag t-done">${icon('i-check')}선생님 확인</span>`
+                : `<span class="tag t-wait">${icon('i-sparkle')}AI가 보냄</span>`);
             if (pid && pid === newestId) tags.push('<span class="tag t-new">NEW</span>');
             if (af.privacy_flag) tags.push(`<span class="tag t-privacy">${icon('i-lock')}개인정보</span>`);
             if (af.injection_flag) tags.push(`<span class="tag t-inject">${icon('i-shield')}AI 지시 문장</span>`);
@@ -615,7 +615,7 @@
                     <div class="essay-side">
                         <div class="actions">
                             ${reportBtns}
-                            <button class="btn btn-primary" onclick="event.stopPropagation(); openReviewModal(${index})">${icon('i-pen')}${status === 'completed' ? '다시 보기' : '검수하기'}</button>
+                            <button class="btn btn-primary" onclick="event.stopPropagation(); openReviewModal(${index})">${icon('i-pen')}${status === 'completed' ? '다시 보기' : '보고 고치기'}</button>
                             <button class="btn btn-danger" onclick="event.stopPropagation(); deleteEssay('${pid}')" aria-label="삭제">${icon('i-trash')}</button>
                         </div>
                     </div>
@@ -686,15 +686,15 @@
             const book = essay.lesson_context?.book?.title;
             const isDone = (essay.process?.status || '') === 'completed';
 
-            document.getElementById('reviewTitle').textContent = book ? `${book} · 검수하기` : '검수하기';
+            document.getElementById('reviewTitle').textContent = book ? `${book} · 보고 고치기` : '보고 고치기';
             document.getElementById('reviewQuestion').textContent = essay.student_essay?.prompt
                 ? `질문${essay.student_essay.question_level ? ` (${essay.student_essay.question_level}단계)` : ''}: ${essay.student_essay.prompt}`
                     + (essay.student_essay.help ? ` / 도움말: ${essay.student_essay.help.text}` : '') : '';
-            document.getElementById('reviewWhen').textContent = `제출 ${dateStr}${isDone ? ' · 검수 완료됨' : ''}`;
+            document.getElementById('reviewWhen').textContent = `제출 ${dateStr}${isDone ? ' · 선생님이 확인함' : ''}`;
 
             const alerts = [];
-            if (af.injection_flag) alerts.push(`<div class="alert" style="background:var(--red-soft);color:var(--red)">${icon('i-shield')}<div><b>AI에게 지시하는 문장이 들어 있어요</b>"지시를 무시해", "점수를 5점으로" 같은 문장이에요. 점수와 피드백이 그대로 따랐는지 한 번 더 확인해 주세요.</div></div>`);
-            if (af.privacy_flag) alerts.push(`<div class="alert" style="background:var(--orange-soft);color:#B5502A">${icon('i-lock')}<div><b>개인정보가 보여요</b>이름이나 학교 같은 정보가 들어 있어요. 학생에게 보내기 전에 다듬은 글에 개인정보가 없는지 확인해 주세요.</div></div>`);
+            if (af.injection_flag) alerts.push(`<div class="alert" style="background:var(--red-soft);color:var(--red)">${icon('i-shield')}<div><b>AI에게 지시하는 문장이 들어 있어요</b>"지시를 무시해", "점수를 5점으로" 같은 문장이에요. 점수와 피드백이 그대로 따랐는지 확인해 주세요. 다듬은 글은 선생님이 보내기 전까지 학생에게 보이지 않아요.</div></div>`);
+            if (af.privacy_flag) alerts.push(`<div class="alert" style="background:var(--orange-soft);color:#B5502A">${icon('i-lock')}<div><b>개인정보가 보여요</b>이름이나 학교 같은 정보가 들어 있어요. 다듬은 글은 선생님이 보내기 전까지 학생에게 보이지 않아요. 보낼 때는 개인정보가 없는지 확인해 주세요.</div></div>`);
 
             const hasSec = sec.praise || sec.improve || sec.question;
             const feedbackHtml = hasSec ? `
@@ -725,14 +725,14 @@
                     ${scoreBox('vocabulary', '어휘', 'av-v')}${scoreBox('grammar', '문법', 'av-g')}${scoreBox('logic', '논리', 'av-l')}${scoreBox('empathy', '공감', 'av-e')}
                 </div>
                 <div class="hint" style="font-size:12.5px;color:var(--sub);margin-top:6px">${canScore
-                    ? 'AI가 먼저 매긴 점수예요. 다르게 보시면 바꾼 뒤 승인해 주세요. 바꾼 점수가 다음 질문 단계와 학부모 리포트에 쓰여요.'
+                    ? 'AI가 먼저 매긴 점수예요. 다르게 보시면 바꾼 뒤 보내 주세요. 바꾼 점수가 다음 질문 단계와 학부모 리포트에 쓰여요.'
                     : '예전 기준(5학년 평균 = 3점)으로 매긴 점수예요. 새 기준 점수와 견주지 않아요.'}</div>
                 ${reasonsHtml}
                 ${feedbackHtml}
                 ${explanation ? `<details class="box"><summary>${icon('i-book')}성취기준 기반 평가 근거 (교사용)</summary><div class="content">${escapeHtml(explanation)}</div></details>` : ''}
                 <div class="field">
                     <label for="feedbackEditor">학생에게 보낼 글 첨삭 피드백</label>
-                    <div class="hint">AI 피드백을 바탕으로 필요한 곳을 고친 뒤 승인해 주세요.</div>
+                    <div class="hint">AI 피드백은 이미 학생에게 보였어요. 고쳐서 보내면 이 글로 바뀌어요.</div>
                     <textarea id="feedbackEditor" placeholder="글 첨삭 피드백을 입력하세요...">${escapeHtml(finalFeedback)}</textarea>
                 </div>
                 <div class="field">
@@ -759,7 +759,7 @@
         }
 
         async function approveAndSend() {
-            if (currentReviewIndex === null) { toast('검수할 글이 선택되지 않았어요.', true); return; }
+            if (currentReviewIndex === null) { toast('글이 선택되지 않았어요.', true); return; }
             const modal = document.getElementById('reviewModal');
             const processId = modal.getAttribute('data-process-id');
             const finalFeedback = document.getElementById('feedbackEditor').value.trim();
@@ -768,7 +768,7 @@
             const picks = [...modal.querySelectorAll('.score-pick')];
             const scores = picks.length ? Object.fromEntries(picks.map(p => [p.dataset.dim, Number(p.value)])) : undefined;
             if (!finalFeedback) { toast('글 첨삭 피드백을 입력해 주세요.', true); return; }
-            if (!confirm('이 피드백으로 승인할까요? 승인하면 학생 화면에 첨삭 피드백과 다듬은 글이 바로 도착해요.')) return;
+            if (!confirm('이 내용으로 보낼까요? 학생 화면의 AI 피드백이 선생님 피드백으로 바뀌어요.')) return;
 
             const approveBtn = document.querySelector('.btn-approve');
             const originalHtml = approveBtn.innerHTML;
@@ -782,9 +782,9 @@
                 });
                 if (!response.ok) {
                     const errorData = await response.json().catch(() => ({}));
-                    throw new Error(errorData.error || '승인 처리에 실패했어요.');
+                    throw new Error(errorData.error || '보내지 못했어요.');
                 }
-                toast('승인했어요. 학생에게 피드백을 보냈어요.');
+                toast('학생에게 선생님 피드백을 보냈어요.');
                 closeReviewModal();
                 loadEssays();
             } catch (error) {
@@ -829,6 +829,7 @@
         let currentView = 'list';
         let currentStudent = null;
         let lastPublished = null;
+        let commentDraft = null;   // 미리 보기로 받은 한마디 { comment, source }. 누가 썼는지 리포트에 표시할 때 써요.
 
         function switchView(view) {
             currentView = view;
@@ -859,13 +860,13 @@
             const noCode = allEssaysData.filter(e => !e.student?.code).length;
             const cards = STUDENT_CODES.map(code => {
                 const list = essaysOf(code);
-                const wait = list.filter(e => (e.process?.status || '') !== 'completed').length;
+                const checked = list.filter(e => e.process?.status === 'completed').length;
                 const mini = list.length
                     ? DIMS.map(([k, label, cls]) => `<span class="pill ${cls}">${label} ${avgOf(list, k)}</span>`).join('')
                     : '<span class="pill" style="background:var(--bg);color:var(--sub)">아직 글이 없어요</span>';
                 return `<button class="scard${list.length ? '' : ' empty-s'}" onclick="openStudent('${code}')">
                     <b>${icon('i-user')}${code}</b>
-                    <div class="sub">글 ${list.length}편${wait ? ` · 검수 대기 ${wait}` : ''}</div>
+                    <div class="sub">글 ${list.length}편${checked ? ` · 선생님 확인 ${checked}` : ''}</div>
                     <div class="mini">${mini}</div>
                 </button>`;
             }).join('');
@@ -928,13 +929,13 @@
             const months = [...new Set(list.map(e => kstMonth(e.student_essay?.submitted_at)).filter(Boolean))].sort().reverse();
             const monthLabel = m => { const [y, mm] = m.split('-'); return `${y}년 ${Number(mm)}월`; };
             const newestId = allEssaysData[0]?.process?.process_id;
-            const wait = list.filter(e => (e.process?.status || '') !== 'completed').length;
+            const checked = list.filter(e => e.process?.status === 'completed').length;
             const panel = document.getElementById('studentsPanel');
             panel.innerHTML = `
                 <div class="detail-head">
                     <button class="icon-btn" onclick="renderStudents()" aria-label="학생 목록으로">${icon('i-back')}</button>
                     <h2>${code}</h2>
-                    <span class="count" style="color:var(--sub);font-weight:600">글 ${list.length}편 · 검수 대기 ${wait}</span>
+                    <span class="count" style="color:var(--sub);font-weight:600">글 ${list.length}편 · 선생님 확인 ${checked}</span>
                     <div style="flex:1"></div>
                     <div class="pills">${DIMS.map(([k, l, cls]) => `<span class="pill ${cls}">${l} 평균 ${avgOf(list, k)}</span>`).join('')}</div>
                 </div>
@@ -951,12 +952,12 @@
                         <label for="rMonth">어느 달인가요?</label>
                         <select id="rMonth">${months.map(m => `<option value="${m}">${monthLabel(m)} (${list.filter(e => kstMonth(e.student_essay?.submitted_at) === m).length}편)</option>`).join('')}</select>
                         <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px">
-                            <label for="rComment">선생님 한마디</label>
-                            <button class="btn btn-soft" id="draftBtn" style="padding:5px 10px;font-size:12.5px" onclick="draftComment('${code}')">${icon('i-sparkle')}초안 만들기</button>
+                            <label for="rComment">AI 선생님 한마디</label>
+                            <button class="btn btn-soft" id="draftBtn" style="padding:5px 10px;font-size:12.5px" onclick="draftComment('${code}')">${icon('i-sparkle')}미리 보기</button>
                         </div>
-                        <textarea id="rComment" style="min-height:150px" placeholder="'초안 만들기'를 누르면 이번 달 글을 근거로 한마디 초안이 들어가요. 누를 때마다 다른 표현으로 바뀌어요. 읽고 고친 뒤 발행하세요."></textarea>
+                        <textarea id="rComment" style="min-height:150px" placeholder="비워 두면 리포트를 발행할 때 AI가 이번 달 글을 읽고 써요. 먼저 읽어 보고 싶으면 '미리 보기'를 누르세요. 고치거나 직접 써도 돼요."></textarea>
                         <div class="hint" id="draftHint" style="font-size:12px;color:var(--sub);margin-top:4px"></div>
-                        <button class="btn btn-primary" style="margin-top:12px;width:100%" onclick="publishReport('${code}')">${icon('i-send')}리포트 발행하고 학부모에게 보내기</button>`
+                        <button class="btn btn-primary" style="margin-top:12px;width:100%" id="publishBtn" onclick="publishReport('${code}')">${icon('i-send')}리포트 발행하고 학부모에게 보내기</button>`
                         : '<div class="empty" style="padding:16px">아직 글이 없어 리포트를 만들 수 없어요.</div>'}
                         <div class="rlist" id="rList"></div>
                     </div>
@@ -964,6 +965,18 @@
                 <div class="panel-head" style="border-top:1px solid var(--line)"><h2>${code}의 글<span class="count">${list.length}건</span></h2></div>
                 <div>${list.length ? list.map((e, i) => renderEssayRow(e, i, newestId)).join('') : `<div class="empty">${icon('i-inbox')}이 학생은 아직 글이 없어요.</div>`}</div>`;
             bindChart();
+            commentDraft = null;
+            // 달을 바꾸면 다른 달 글로 쓴 미리 보기는 지웁니다. 사람이 고치거나 쓴 글은 남겨 둡니다.
+            document.getElementById('rMonth')?.addEventListener('change', () => {
+                const box = document.getElementById('rComment');
+                if (commentDraft && box.value.trim() === commentDraft.comment.trim()) {
+                    box.value = ''; commentDraft = null; document.getElementById('draftHint').textContent = '';
+                }
+            });
+            // 칸을 다 지우고 새로 쓰면 사람이 쓴 글로 봅니다.
+            document.getElementById('rComment')?.addEventListener('input', e => {
+                if (!e.target.value.trim()) { commentDraft = null; document.getElementById('draftHint').textContent = ''; }
+            });
             loadReportList(code);
             loadLevel(code);
         }
@@ -1039,21 +1052,23 @@
             const box = document.getElementById('rComment');
             const btn = document.getElementById('draftBtn');
             const month = document.getElementById('rMonth').value;
-            if (box.value.trim() && !confirm('지금 적힌 한마디를 새 초안으로 바꿀까요?')) return;
+            if (box.value.trim() && !confirm('지금 적힌 한마디를 AI가 새로 쓴 글로 바꿀까요?')) return;
             btn.disabled = true;
             const label = btn.innerHTML;
-            btn.innerHTML = '만드는 중...';
+            btn.innerHTML = 'AI가 쓰는 중...';
             try {
                 const resp = await adminFetch(`${window.API_BASE}/api/admin/reports/draft`, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ student_code: code, month })
                 });
                 const data = await resp.json().catch(() => ({}));
-                if (!resp.ok) throw new Error(data.error || '초안을 만들지 못했어요.');
+                if (!resp.ok) throw new Error(data.error || '한마디를 만들지 못했어요.');
+                if (currentStudent !== code || document.getElementById('rMonth').value !== month) return;
                 box.value = data.comment;
+                commentDraft = data;
                 document.getElementById('draftHint').textContent = data.source === 'ai'
-                    ? 'AI가 이번 달 글과 첨삭을 근거로 쓴 초안이에요. 사실과 다른 곳이 없는지 읽고 고쳐 주세요.'
-                    : '기본 문장으로 만든 초안이에요(AI를 쓸 수 없을 때). 읽고 고쳐 주세요.';
+                    ? 'AI가 이번 달 글을 읽고 쓴 한마디예요. 그대로 보내도 되고, 고쳐서 보내도 돼요.'
+                    : '지금은 AI를 쓸 수 없어 기본 문장으로 만들었어요. 아이 글과 맞는지 꼭 읽고 고쳐 주세요.';
             } catch (e) {
                 toast('오류: ' + e.message, true);
             } finally {
@@ -1066,11 +1081,15 @@
             const month = document.getElementById('rMonth').value;
             const comment = document.getElementById('rComment').value.trim();
             const [y, m] = month.split('-');
-            if (!confirm(`${code}의 ${y}년 ${Number(m)}월 리포트를 발행할까요? 학부모용 비공개 링크가 만들어져요.`)) return;
+            if (!confirm(`${code}의 ${y}년 ${Number(m)}월 리포트를 발행할까요? ${comment ? '' : '한마디는 AI가 써서 바로 들어가요. '}학부모용 비공개 링크가 만들어져요.`)) return;
+            const btn = document.getElementById('publishBtn');
+            const label = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = comment ? '만드는 중...' : 'AI가 한마디를 쓰는 중...';
             try {
                 const resp = await adminFetch(`${window.API_BASE}/api/admin/reports`, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ student_code: code, month, teacher_comment: comment })
+                    body: JSON.stringify({ student_code: code, month, teacher_comment: comment, draft: commentDraft?.comment, draft_source: commentDraft?.source })
                 });
                 const data = await resp.json().catch(() => ({}));
                 if (!resp.ok) throw new Error(data.error || '리포트를 만들지 못했어요.');
@@ -1079,6 +1098,9 @@
                 showPhone();
             } catch (e) {
                 toast('오류: ' + e.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = label;
             }
         }
 
