@@ -448,6 +448,13 @@ function fbCard(cls, iconId, title, text) {
     return `<div class="fb ${cls}"><h4>${icon(iconId, '')}${escapeHtml(title)}</h4>${escapeHtml(text)}</div>`;
 }
 
+/** 다듬은 글 카드: 아이가 쓴 글과 달라진 곳에 색을 칠해요 */
+function revisedCard(title, revised, answer) {
+    if (!revised) return '';
+    const m = markChanges(answer, revised);
+    return `<div class="fb p"><h4>${icon('i-sparkle', '')}${escapeHtml(title)}</h4>${m.html}<small>${m.note}</small></div>`;
+}
+
 function fmtWhen(iso) {
     if (!iso) return '';
     return new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -470,7 +477,7 @@ function renderResult(r, progress) {
         const t = r.teacher;
         html += `<div class="status done">${icon('i-mail', '')}<div><b>선생님 피드백이 도착했어요</b><span>${escapeHtml(fmtWhen(t.approved_at))}</span></div></div>`;
         html += fbCard('g', 'i-pen', '선생님의 첨삭 피드백', t.feedback);
-        html += fbCard('p', 'i-sparkle', '선생님과 함께 다듬은 글', t.revised_text);
+        html += revisedCard('선생님과 함께 다듬은 글', t.revised_text, r.student_answer);
         html += fbCard('o', 'i-star', '수업 시간 한마디', t.lesson_feedback);
     } else {
         html += `<div class="status done">${icon('i-sparkle', '')}<div><b>AI 선생님 피드백이 나왔어요</b><span>먼저 피드백을 읽고, 내 글에서 고칠 곳을 찾아보세요.</span></div></div>`;
@@ -478,7 +485,7 @@ function renderResult(r, progress) {
         html += fbCard('o', 'i-pen', 'AI 선생님: 이렇게 고쳐 보면 좋아요', sec.improve);
         html += fbCard('p', 'i-bulb', 'AI 선생님: 생각을 넓히는 질문', sec.question);
         if (!sec.praise && !sec.improve && !sec.question) html += fbCard('g', 'i-star', 'AI 선생님의 피드백', ai.feedback);
-        html += fbCard('p', 'i-sparkle', 'AI 선생님이 다듬은 글', ai.revised_text);
+        html += revisedCard('AI 선생님이 다듬은 글', ai.revised_text, r.student_answer);
     }
     html += fbCard('o', 'i-lock', '개인정보 알림', ai.privacy_note);
     html += fbCard('n', 'i-doc', '내가 쓴 글', r.student_answer);

@@ -245,19 +245,36 @@ def plan_for(essays: list) -> dict:
     return plan
 
 
+GRADES = {"4": "3~4학년", "6": "5~6학년"}
+AREAS = {"01": "듣기·말하기", "02": "읽기", "03": "쓰기", "04": "문법", "05": "문학", "06": "매체"}
+
+
+def _school_link(lead: str, code: str) -> dict:
+    """성취기준 번호는 학부모가 알기 어려우므로, 몇 학년 어느 영역에서 무엇을 배우는지 풀어 씁니다."""
+    goal = next(text for c, text, _ in STANDARDS if c == code)
+    return {"text": f"{lead} {GRADES[code[0]]} 국어 {AREAS[code[2:4]]}에서 배우는 이 내용과 이어져요.", "goal": goal, "code": code}
+
+
 def school_links(avg: dict) -> list:
     """학부모 리포트의 '학교 국어와 이어지는 점'. 성적에 대한 약속은 쓰지 않습니다."""
     logic, empathy = round_half_down(avg["logic"]), round_half_down(avg["empathy"])
     if logic >= 4:
-        first = ("근거를 들어 생각을 펼치는 모습은 5~6학년 국어의 '적절한 근거를 사용해 주장하는 글 쓰기'와 이어져요.", "6국03-02")
+        first = ("근거를 들어 생각을 펼치는 모습은", "6국03-02")
     elif logic == 3:
-        first = ("생각과 이유를 함께 쓰는 모습은 3~4학년 국어의 '의견과 그렇게 생각한 이유가 드러나게 글 쓰기'와 이어져요.", "4국03-03")
+        first = ("생각과 이유를 함께 쓰는 모습은", "4국03-03")
     else:
-        first = ("생각에 이유를 붙이는 연습은 3~4학년 국어의 '의견과 그렇게 생각한 이유가 드러나게 글 쓰기'와 이어져요.", "4국03-03")
+        first = ("생각에 이유를 붙이는 연습은", "4국03-03")
     if empathy >= 5:
-        second = ("이야기를 삶으로 넓혀 생각하는 모습은 5~6학년 국어의 '작품을 자신의 삶과 연관 지어 성찰하기'와 이어져요.", "6국05-06")
+        second = ("이야기를 삶으로 넓혀 생각하는 모습은", "6국05-06")
     elif empathy == 4:
-        second = ("인물의 처지를 자기 경험과 잇는 모습은 3~4학년 국어의 '작품 속 세계와 현실 세계 비교하기'와 이어져요.", "4국05-02")
+        second = ("인물의 처지를 자기 경험과 잇는 모습은", "4국05-02")
     else:
-        second = ("인물의 마음을 헤아리는 연습은 3~4학년 국어의 '작품 속 세계와 현실 세계 비교하기'로 이어져요.", "4국05-02")
-    return [{"text": t, "code": c} for t, c in (first, second)]
+        second = ("인물의 마음을 헤아리는 연습은", "4국05-02")
+    return [_school_link(*first), _school_link(*second)]
+
+
+def explain_link(link: dict) -> dict:
+    """번호만 적혀 있던 예전 리포트의 문장도 새 설명으로 보여 줍니다. (저장된 리포트는 바꾸지 않음)"""
+    if link.get("goal") or not any(c == link.get("code") for c, _, _ in STANDARDS):
+        return link
+    return _school_link(re.split(r" \d~\d학년 국어", link.get("text") or "")[0], link["code"])

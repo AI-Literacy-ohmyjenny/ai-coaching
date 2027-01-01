@@ -159,6 +159,15 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(r["summary"]["avg"]["logic"], 2)
         self.assertEqual(r["summary"]["growth"]["logic"], 0)
         self.assertEqual([l["code"] for l in r["school_links"]], ["4국03-03", "4국05-02"])
+        # 번호만 있던 예전 리포트도 열 때 풀어 쓴 설명으로 보입니다.
+        new_links = r["school_links"]
+        self.assertNotIn("4국", "".join(l["text"] + l["goal"] for l in new_links))
+        rows = server._read_essays_locked(server._reports_path())
+        rows[0]["data"]["school_links"] = [
+            {"text": "생각에 이유를 붙이는 연습은 3~4학년 국어의 '의견과 그렇게 생각한 이유가 드러나게 글 쓰기'와 이어져요.", "code": "4국03-03"},
+            {"text": "인물의 마음을 헤아리는 연습은 3~4학년 국어의 '작품 속 세계와 현실 세계 비교하기'로 이어져요.", "code": "4국05-02"}]
+        server._write_essays_locked(server._reports_path(), rows)
+        self.assertEqual(self.c.get("/api/report/" + rows[0]["token"]).json["report"]["school_links"], new_links)
         d = self.c.post("/api/admin/reports/draft", headers=ADMIN, json={"student_code": "학생2", "month": month})
         self.assertEqual(d.status_code, 200)
 
