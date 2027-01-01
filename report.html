@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0C5846">
     <meta name="robots" content="noindex, nofollow">
     <meta name="referrer" content="no-referrer">
-    <title>학부모 월간 리포트 - AI 문해력 논술 코칭</title>
+    <title>학부모 월간 리포트 - 홈런 독서논술</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
     <style>
@@ -147,10 +147,10 @@
             const h = r.highlight;
             const revised = h ? markChanges(h.answer, h.revised_text) : null;
             const byAI = h && h.reviewed === false;   // 예전 리포트에는 reviewed 가 없고, 모두 선생님이 승인한 글이에요.
-            document.title = `${r.student_code} ${r.month_label} 리포트 - AI 문해력 논술 코칭`;
+            document.title = `${r.student_code} ${r.month_label} 리포트 - 홈런 독서논술`;
             document.getElementById('root').innerHTML = `
                 <header class="hero">
-                    <div class="brand">${icon('i-book')}AI 문해력 논술 코칭 · 학부모 월간 리포트</div>
+                    <div class="brand">${icon('i-book')}홈런 독서논술 · 학부모 월간 리포트</div>
                     <h1>${esc(r.student_code)}의 ${esc(r.month_label)}<br>글쓰기 리포트</h1>
                     <p>${new Date(r.published_at).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })} 발행${commentNote ? '' : ' · 담임 선생님'}</p>
                     ${r.demo ? '<span class="demo">시연용 예시 데이터가 포함된 리포트예요</span>' : ''}
