@@ -899,7 +899,7 @@ def admin():
 
 
 # 로컬 개발용 정적 파일 (Vercel 에서는 vercel.json 의 정적 빌드가 대신 응답합니다)
-LOCAL_STATIC = {"index.html", "admin.html", "report.html", "heungbu.html", "heungbu-cover.webp", "heungbu-swallow.webp", "heungbu-gourd.webp", "script.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"}
+LOCAL_STATIC = {"index.html", "admin.html", "report.html", "heungbu.html", "heungbu-cover.webp", "heungbu-rice.webp", "heungbu-swallow.webp", "heungbu-gourd.webp", "script.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"}
 
 
 @app.route("/")

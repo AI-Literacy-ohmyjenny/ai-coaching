@@ -30,6 +30,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "heungbu-rice.webp",
+      "use": "@vercel/static"
+    },
+    {
       "src": "heungbu-swallow.webp",
       "use": "@vercel/static"
     },
@@ -92,6 +96,10 @@
     {
       "src": "/heungbu-cover.webp",
       "dest": "/heungbu-cover.webp"
+    },
+    {
+      "src": "/heungbu-rice.webp",
+      "dest": "/heungbu-rice.webp"
     },
     {
       "src": "/heungbu-swallow.webp",
